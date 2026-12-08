@@ -4,7 +4,6 @@
 # 🚀 Rwaft
 
 **Autonomous Distributed Web Deployment & AI Application Generation Platform**
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/4624d7ed-1581-45a0-9114-85e39e807bb5" />
 
 [![Architecture: Distributed Microservices](https://img.shields.io/badge/Architecture-Event--Driven%20Microservices-blue.svg)](#-system-architecture)
 [![Runtime: Bun & Node.js](https://img.shields.io/badge/Runtime-Bun%20%7C%20Node.js%2020-f472b6.svg)](https://bun.sh)
@@ -12,6 +11,8 @@
 [![Storage: Cloudinary CDN](https://img.shields.io/badge/Storage-Cloudinary%20CDN-3b82f6.svg)](https://cloudinary.com)
 [![AI Engine: Gemini](https://img.shields.io/badge/AI%20Engine-Gemini-10b981.svg)](https://ai.google.dev)
 [![Frontend: Next.js 16](https://img.shields.io/badge/Frontend-Next.js%2016%20(App%20Router)-black.svg)](https://nextjs.org)
+
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/4624d7ed-1581-45a0-9114-85e39e807bb5" />
 
 </div>
 
