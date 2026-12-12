@@ -1,0 +1,246 @@
+[
+  {
+    "name": "accordion",
+    "description": "A vertically stacked set of interactive headings that each reveal a section of content."
+  },
+  {
+    "name": "alert",
+    "description": "Displays a callout for user attention."
+  },
+  {
+    "name": "alert-dialog",
+    "description": "A modal dialog that interrupts the user with important content and expects a response."
+  },
+  {
+    "name": "aspect-ratio",
+    "description": "Displays content within a desired ratio."
+  },
+  {
+    "name": "attachment",
+    "description": "Displays a file or image attachment with media, metadata, upload state, and actions."
+  },
+  {
+    "name": "avatar",
+    "description": "An image element with a fallback for representing the user."
+  },
+  {
+    "name": "badge",
+    "description": "Displays a badge or a component that looks like a badge."
+  },
+  {
+    "name": "breadcrumb",
+    "description": "Displays the path to the current resource using a hierarchy of links."
+  },
+  {
+    "name": "bubble",
+    "description": "Displays conversational content in a message bubble. Supports variants, alignment, grouping, reactions, and collapsible content."
+  },
+  {
+    "name": "button",
+    "description": "Displays a button or a component that looks like a button."
+  },
+  {
+    "name": "button-group",
+    "description": "A container that groups related buttons together with consistent styling."
+  },
+  {
+    "name": "calendar",
+    "description": "A calendar component that allows users to select a date or a range of dates."
+  },
+  {
+    "name": "card",
+    "description": "Displays a card with header, content, and footer."
+  },
+  {
+    "name": "carousel",
+    "description": "A carousel with motion and swipe built using Embla."
+  },
+  {
+    "name": "chart",
+    "description": "Beautiful charts. Built using Recharts. Copy and paste into your apps."
+  },
+  {
+    "name": "checkbox",
+    "description": "A control that allows the user to toggle between checked and not checked."
+  },
+  {
+    "name": "collapsible",
+    "description": "An interactive component which expands/collapses a panel."
+  },
+  {
+    "name": "combobox",
+    "description": "Autocomplete input with a list of suggestions."
+  },
+  {
+    "name": "command",
+    "description": "Command menu for search and quick actions."
+  },
+  {
+    "name": "context-menu",
+    "description": "Displays a menu of actions triggered by a right click."
+  },
+  {
+    "name": "dialog",
+    "description": "A window overlaid on either the primary window or another dialog window, rendering the content underneath inert."
+  },
+  {
+    "name": "direction",
+    "description": "A provider component that sets the text direction for your application."
+  },
+  {
+    "name": "drawer",
+    "description": "A drawer component for React."
+  },
+  {
+    "name": "dropdown-menu",
+    "description": "Displays a menu to the user — such as a set of actions or functions — triggered by a button."
+  },
+  {
+    "name": "empty",
+    "description": "Use the Empty component to display an empty state."
+  },
+  {
+    "name": "field",
+    "description": "Combine labels, controls, and help text to compose accessible form fields and grouped inputs."
+  },
+  {
+    "name": "form",
+    "description": "Form component."
+  },
+  {
+    "name": "hover-card",
+    "description": "For sighted users to preview content available behind a link."
+  },
+  {
+    "name": "input",
+    "description": "A text input component for forms and user data entry with built-in styling and accessibility features."
+  },
+  {
+    "name": "input-group",
+    "description": "Add addons, buttons, and helper content to inputs."
+  },
+  {
+    "name": "input-otp",
+    "description": "Accessible one-time password component with copy-paste functionality."
+  },
+  {
+    "name": "item",
+    "description": "A versatile component for displaying content with media, title, description, and actions."
+  },
+  {
+    "name": "kbd",
+    "description": "Used to display textual user input from keyboard."
+  },
+  {
+    "name": "label",
+    "description": "Renders an accessible label associated with controls."
+  },
+  {
+    "name": "marker",
+    "description": "Displays an inline status, system note, bordered row, or labeled separator in a conversation."
+  },
+  {
+    "name": "menubar",
+    "description": "A visually persistent menu common in desktop applications that provides quick access to a consistent set of commands."
+  },
+  {
+    "name": "message",
+    "description": "Displays a message in a conversation, with optional avatar, header, footer, and alignment."
+  },
+  {
+    "name": "message-scroller",
+    "description": "A chat scroll container that anchors turns, opens saved transcripts, follows streamed responses, loads history without jumping, and jumps to any message."
+  },
+  {
+    "name": "native-select",
+    "description": "A styled native HTML select element with consistent design system integration."
+  },
+  {
+    "name": "navigation-menu",
+    "description": "A collection of links for navigating websites."
+  },
+  {
+    "name": "pagination",
+    "description": "Pagination with page navigation, next and previous links."
+  },
+  {
+    "name": "popover",
+    "description": "Displays rich content in a portal, triggered by a button."
+  },
+  {
+    "name": "progress",
+    "description": "Displays an indicator showing the completion progress of a task, typically displayed as a progress bar."
+  },
+  {
+    "name": "radio-group",
+    "description": "A set of checkable buttons—known as radio buttons—where no more than one of the buttons can be checked at a time."
+  },
+  {
+    "name": "resizable",
+    "description": "Accessible resizable panel groups and layouts with keyboard support."
+  },
+  {
+    "name": "scroll-area",
+    "description": "Augments native scroll functionality for custom, cross-browser styling."
+  },
+  {
+    "name": "select",
+    "description": "Displays a list of options for the user to pick from—triggered by a button."
+  },
+  {
+    "name": "separator",
+    "description": "Visually or semantically separates content."
+  },
+  {
+    "name": "sheet",
+    "description": "Extends the Dialog component to display content that complements the main content of the screen."
+  },
+  {
+    "name": "sidebar",
+    "description": "A composable, themeable and customizable sidebar component."
+  },
+  {
+    "name": "skeleton",
+    "description": "Use to show a placeholder while content is loading."
+  },
+  {
+    "name": "slider",
+    "description": "An input where the user selects a value from within a given range."
+  },
+  {
+    "name": "sonner",
+    "description": "An opinionated toast component for React."
+  },
+  {
+    "name": "spinner",
+    "description": "An indicator that can be used to show a loading state."
+  },
+  {
+    "name": "switch",
+    "description": "A control that allows the user to toggle between checked and not checked."
+  },
+  {
+    "name": "table",
+    "description": "A responsive table component."
+  },
+  {
+    "name": "tabs",
+    "description": "A set of layered sections of content—known as tab panels—that are displayed one at a time."
+  },
+  {
+    "name": "textarea",
+    "description": "Displays a form textarea or a component that looks like a textarea."
+  },
+  {
+    "name": "toggle",
+    "description": "A two-state button that can be either on or off."
+  },
+  {
+    "name": "toggle-group",
+    "description": "A set of two-state buttons that can be toggled on or off."
+  },
+  {
+    "name": "tooltip",
+    "description": "A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it."
+  }
+]
