@@ -39,6 +39,67 @@ and the build continues without it.
 Edit them freely, but keep them honest about the scaffold: each one ends with a
 section describing what is actually installed and which files are off limits.
 Guidance that contradicts the scaffold costs a build.
+
+## Component tools (shadcn/ui)
+
+With `ENABLE_COMPONENT_TOOLS=true`, each page call (`lib/pages.ts`) can call
+two tools before it answers (`lib/components.ts`):
+
+- `list_components()` returns `[{ name, description }]`.
+- `get_component({ name, path? })` copies a default shadcn/ui component, and
+  every component it depends on, into the site. The default location is
+  `src/components/shadcn/<name>.tsx`, not `src/components/ui/`, which is the
+  site's own kit. The model gets back the import line, the exports and the cva
+  variants, never the source.
+
+The files are written exactly as the registry has them. Only `@/...` imports
+change, to relative paths, because generated sites have no `@` alias. Missing
+npm packages go into `package.json` at pinned versions. The first call adds
+one marked block to `src/index.css`, right after the Tailwind import; no
+existing line changes. The block imports `tw-animate-css`, shadcn's
+`tailwind.css` (custom variants, accordion keyframes) and
+`src/components/shadcn/theme.css`. That file holds only the colour tokens the
+site lacks: `popover`, `input` and `sidebar-*` alias the site's palette, while
+`destructive` and `chart-*` are shadcn's stock values. shadcn's base layer, its
+radius scale and its `.dark` block are left out, because each would restyle the
+site's own pages.
+
+With the flag off, page generation is the same single `complete()` call as
+before, with the same prompt.
+
+**The registry** is a pinned copy in `registry/shadcn/` (style `new-york-v4`,
+Tailwind v4 + React 19). `meta.json` records where it came from and when. To
+update it, run this and review the diff like code:
+
+```bash
+bun scripts/sync-shadcn-registry.ts
+```
+
+shadcn/ui is MIT licensed; see `registry/shadcn/LICENSE.md`.
+
+**Offline installs.** The worker images install
+`registry/shadcn/prefetch/package.json` into bun's npm cache at build time, so a
+site's `npm install --prefer-offline` finds those packages without the
+registry. docker-compose mounts the `npm-cache` volume over that cache, and
+Docker only fills a volume from the image when the volume is new. On an
+existing stack, run `docker volume rm rwaft_npm-cache` once (or let the first
+builds fetch).
+
+**Tests.**
+
+```bash
+bun test lib/components.test.ts                                     # unit
+RUN_INTEGRATION=1 bun test lib/components.integration.test.ts       # installs and builds a site
+```
+
+**Metrics.** Every generation logs one `[metrics] generation:` line: model
+calls, input and output tokens, `get_component` calls and the components
+pulled. To compare average output tokens with the tools off and on, over five
+fixed prompts (this calls the model, so it costs quota):
+
+```bash
+bun scripts/compare-component-tools.ts
+```
 To install dependencies:
 
 ```bash
