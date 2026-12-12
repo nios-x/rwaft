@@ -29,6 +29,17 @@ COPY build-services/package.json build-services/bun.lock* ./build-services/
 WORKDIR /app/build-services
 RUN bun install --frozen-lockfile
 
+# Every npm package get_component (lib/components.ts) can add to a generated
+# site, at the versions registry/shadcn/ pins, installed once into bun's npm
+# cache and thrown away: builds install with --prefer-offline, so they come
+# from the cache instead of the registry. The manifest is written by
+# scripts/sync-shadcn-registry.ts and copied on its own so this layer only
+# rebuilds when the pins change.
+COPY build-services/registry/shadcn/prefetch/package.json /tmp/shadcn-prefetch/package.json
+RUN cd /tmp/shadcn-prefetch \
+    && npm install --include=dev --legacy-peer-deps --ignore-scripts --no-audit --no-fund --loglevel=warn --cache /home/bun/.npm \
+    && rm -rf /tmp/shadcn-prefetch
+
 WORKDIR /app
 COPY build-services ./build-services
 

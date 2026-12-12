@@ -40,6 +40,14 @@ COPY build-services/package.json build-services/bun.lock* ./build-services/
 RUN cd /app/backend-services && bun install --frozen-lockfile
 RUN cd /app/build-services  && bun install --frozen-lockfile
 
+# The npm packages get_component can add to a generated site, in bun's npm
+# cache so builds install them with --prefer-offline. See Dockerfile.worker.
+COPY build-services/registry/shadcn/prefetch/package.json /tmp/shadcn-prefetch/package.json
+RUN cd /tmp/shadcn-prefetch \
+    && npm install --include=dev --legacy-peer-deps --ignore-scripts --no-audit --no-fund --loglevel=warn --cache /home/bun/.npm \
+    && rm -rf /tmp/shadcn-prefetch \
+    && chown -R bun:bun /home/bun/.npm
+
 COPY backend-services ./backend-services
 COPY build-services ./build-services
 COPY docker/start.sh /app/start.sh
