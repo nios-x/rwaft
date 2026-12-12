@@ -33,6 +33,8 @@ import { releaseJobState } from "./lib/tools.ts"
 import { planApp, type AppPlan } from "./lib/plan.ts"
 import { writeFoundation } from "./lib/foundation.ts"
 import { generatePages, repairFromBuildFailure } from "./lib/pages.ts"
+import { componentToolsEnabled, releaseComponentState } from "./lib/components.ts"
+import { describeMetrics, newMetrics, withMetrics } from "./lib/metrics.ts"
 import {
 	runWithJobContext,
 	jobLog,
@@ -1001,6 +1003,7 @@ async function pump(
 				await redis.zRem(BUILD_WAITING, id).catch(() => { })
 				await redis.zRem(BUILD_ACTIVE, id).catch(() => { })
 				releaseJobState(projectDir)
+				releaseComponentState(projectDir)
 				await fs.rm(projectDir, { recursive: true, force: true }).catch(() => { })
 				// Ack last: until this runs, a crash leaves the job recoverable.
 				await redis.lRem(processing, 1, raw!).catch(() => { })
@@ -1023,6 +1026,18 @@ const deployWorker = () => pump("deploy", "deploy", DEPLOY_QUEUE, DEPLOY_PROCESS
 const createApp = async (projectDir: string, prompt: string) => {
 	await scaffoldViteProject(projectDir, { install: false })
 
+	// Tokens and component-tool use for everything up to the build, in one log
+	// line, logged even when a step fails.
+	const metrics = newMetrics(componentToolsEnabled())
+	try {
+		const plan = await withMetrics(metrics, () => planAndWrite(projectDir, prompt))
+		return { plan: plan as AppPlan | undefined, history: [prompt] }
+	} finally {
+		jobLog(describeMetrics(metrics))
+	}
+}
+
+const planAndWrite = async (projectDir: string, prompt: string) => {
 	// 1. Plan: pages and the design schema, in one call. It needs no files, so
 	//    it runs while npm installs the scaffold instead of after it.
 	jobLog("Planning your app: pages, colours and fonts…")
@@ -1039,7 +1054,7 @@ const createApp = async (projectDir: string, prompt: string) => {
 	jobLog("Asking the AI to write your application...")
 	const files = await generatePages(projectDir, plan, prompt)
 	jobLog(`AI wrote ${files.length} files across ${plan.pages.length} page${plan.pages.length === 1 ? "" : "s"}`)
-	return { plan: plan as AppPlan | undefined, history: [prompt] }
+	return plan
 }
 
 /** A follow-up change: the earlier build's kept source, plus one edit. */

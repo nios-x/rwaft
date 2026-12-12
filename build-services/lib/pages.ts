@@ -1,6 +1,7 @@
 import fs from "node:fs/promises"
 import path from "node:path"
-import { complete } from "./ai.ts"
+import { complete, completeWithTools } from "./ai.ts"
+import { COMPONENT_TOOLS_PROMPT, componentToolSet, componentToolsEnabled } from "./components.ts"
 import { jobLog } from "./joblog.ts"
 import { loadSkill } from "./skills.ts"
 import { KIT_REFERENCE } from "./foundation.ts"
@@ -228,20 +229,33 @@ function filesFromAnswer(plan: AppPlan, page: PagePlan, answer: string, claimed:
 	return { files }
 }
 
-async function writePage(projectDir: string, plan: AppPlan, page: PagePlan, prompt: string, system: string, claimed: Map<string, string>): Promise<string[]> {
+async function writePage(projectDir: string, plan: AppPlan, page: PagePlan, prompt: string, system: string, claimed: Map<string, string>, componentTools: boolean): Promise<string[]> {
 	const brief = pageBrief(plan, page, prompt)
 	const expected = `src/pages/${page.component}.tsx`
 	jobLog(`Writing the ${page.name} page…`)
 
-	let { files, problem } = filesFromAnswer(plan, page, await complete({ system, user: brief, label: `page ${page.name}` }), claimed)
+	// ENABLE_COMPONENT_TOOLS: the page call may pull shadcn components (lib/components.ts),
+	// and the prompt gains the section describing them. Files a tool writes are
+	// claimed for this page, so a page written in parallel cannot overwrite them.
+	const ask = (user: string, label: string) => componentTools
+		? completeWithTools({
+			system: `${system}\n\n${COMPONENT_TOOLS_PROMPT}`,
+			user,
+			label,
+			tools: componentToolSet(projectDir, (written) => {
+				for (const file of written) if (!claimed.has(file)) claimed.set(file, page.component)
+			}),
+		})
+		: complete({ system, user, label })
+
+	let { files, problem } = filesFromAnswer(plan, page, await ask(brief, `page ${page.name}`), claimed)
 	if (problem) {
 		// One more try with the exact complaint, before this becomes a failed build.
 		jobLog(`  ${problem} Asking again`, "warn")
-		const retry = await complete({
-			system,
-			label: `page ${page.name} (retry)`,
-			user: `${brief}\n\nYour previous answer could not be used: ${problem}\nReturn the page as <file path="${expected}">…complete file…</file>, plus any helper files in their own <file> blocks.`,
-		})
+		const retry = await ask(
+			`${brief}\n\nYour previous answer could not be used: ${problem}\nReturn the page as <file path="${expected}">…complete file…</file>, plus any helper files in their own <file> blocks.`,
+			`page ${page.name} (retry)`,
+		)
 		;({ files, problem } = filesFromAnswer(plan, page, retry, claimed))
 		if (problem) throw new Error(`The AI did not return ${expected}. ${problem}`)
 	}
@@ -368,7 +382,9 @@ export async function generatePages(projectDir: string, plan: AppPlan, prompt: s
 	const system = await pageSystemPrompt()
 	const claimed = new Map<string, string>()
 	owners.set(plan, claimed)
-	const written = (await pool(plan.pages, PAGE_CONCURRENCY, (page) => writePage(projectDir, plan, page, prompt, system, claimed))).flat()
+	// Read per generation, not at import, so a comparison run can switch it.
+	const componentTools = componentToolsEnabled()
+	const written = (await pool(plan.pages, PAGE_CONCURRENCY, (page) => writePage(projectDir, plan, page, prompt, system, claimed, componentTools))).flat()
 
 	await fixIconImports(projectDir, written)
 
