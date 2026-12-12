@@ -1,7 +1,7 @@
 import fs from "node:fs/promises"
 import path from "node:path"
 import { complete, completeWithTools } from "./ai.ts"
-import { COMPONENT_TOOLS_PROMPT, componentToolSet, componentToolsEnabled } from "./components.ts"
+import { COMPONENT_TOOLS_PROMPT, componentToolSet, resolveComponentTools } from "./components.ts"
 import { jobLog } from "./joblog.ts"
 import { loadSkill } from "./skills.ts"
 import { KIT_REFERENCE } from "./foundation.ts"
@@ -377,13 +377,16 @@ const pageOwning = (plan: AppPlan | undefined, file: string) => {
 	return plan.pages.find((page) => page.component === component || file === `src/pages/${page.component}.tsx`)
 }
 
-/** Writes every page of the plan. Returns the files written. */
-export async function generatePages(projectDir: string, plan: AppPlan, prompt: string): Promise<string[]> {
+/**
+ * Writes every page of the plan. Returns the files written. `componentTools`
+ * is the build's choice; left out, ENABLE_COMPONENT_TOOLS decides, read per
+ * generation so a comparison run can switch it.
+ */
+export async function generatePages(projectDir: string, plan: AppPlan, prompt: string, options: { componentTools?: boolean } = {}): Promise<string[]> {
 	const system = await pageSystemPrompt()
 	const claimed = new Map<string, string>()
 	owners.set(plan, claimed)
-	// Read per generation, not at import, so a comparison run can switch it.
-	const componentTools = componentToolsEnabled()
+	const componentTools = resolveComponentTools(options.componentTools)
 	const written = (await pool(plan.pages, PAGE_CONCURRENCY, (page) => writePage(projectDir, plan, page, prompt, system, claimed, componentTools))).flat()
 
 	await fixIconImports(projectDir, written)

@@ -26,6 +26,9 @@ import { recordGetComponent, recordListComponents } from "./metrics.ts"
 
 export const componentToolsEnabled = () => process.env.ENABLE_COMPONENT_TOOLS === "true"
 
+/** A build's own choice (the console's toggle) wins; a request that made none gets ENABLE_COMPONENT_TOOLS. */
+export const resolveComponentTools = (requested: boolean | undefined) => requested ?? componentToolsEnabled()
+
 export const REGISTRY_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "registry", "shadcn")
 /** Default home of every component. Not src/components/ui/: that is the site's own kit (lib/foundation.ts). */
 export const COMPONENT_DIR = "src/components/shadcn"

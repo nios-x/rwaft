@@ -818,12 +818,19 @@ app.post(
 	requireAccountWhenBilling,
 	rateLimit({ name: "prompt", limit: PROMPT_RATE_LIMIT, windowSeconds: 60 * 60 }),
 	async (req, res) => {
-		const body = (req.body ?? {}) as { prompt?: unknown; from?: unknown }
+		const body = (req.body ?? {}) as { prompt?: unknown; from?: unknown; componentTools?: unknown }
 		const prompt = typeof body.prompt === "string" ? body.prompt.trim() : ""
 		if (!prompt) {
 			res.status(400).json({ status: "failed", message: "A prompt is required" })
 			return
 		}
+		// The console's "shadcn components" toggle: whether the worker may pull
+		// default shadcn/ui components into a new app. Left out, the worker decides.
+		if (body.componentTools !== undefined && typeof body.componentTools !== "boolean") {
+			res.status(400).json({ status: "failed", message: "componentTools must be true or false" })
+			return
+		}
+		const componentTools = body.componentTools as boolean | undefined
 		if (prompt.length > MAX_PROMPT_CHARS) {
 			res.status(400).json({ status: "failed", message: `Prompt must be ${MAX_PROMPT_CHARS} characters or fewer` })
 			return
@@ -868,7 +875,8 @@ app.post(
 				id,
 				userId,
 				prompt,
-				...(baseId ? { baseId } : {}),
+				// A change edits existing code and never pulls components, so only a new app carries the choice.
+				...(baseId ? { baseId } : componentTools !== undefined ? { componentTools } : {}),
 				deploymentUrl,
 				assetBase: assetBaseFor(id),
 				charge

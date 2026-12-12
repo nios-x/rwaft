@@ -42,8 +42,12 @@ Guidance that contradicts the scaffold costs a build.
 
 ## Component tools (shadcn/ui)
 
-With `ENABLE_COMPONENT_TOOLS=true`, each page call (`lib/pages.ts`) can call
-two tools before it answers (`lib/components.ts`):
+Each build decides for itself. The console's **shadcn components** checkbox
+(next to "Describe an app"; off by default and remembered by the browser) is
+sent with a new app as `componentTools`. A job without the field (an older
+client, or one queued before a deploy) falls back to `ENABLE_COMPONENT_TOOLS`.
+With the tools on, each page call (`lib/pages.ts`) can call two tools before it
+answers (`lib/components.ts`):
 
 - `list_components()` returns `[{ name, description }]`.
 - `get_component({ name, path? })` copies a default shadcn/ui component, and
@@ -64,8 +68,8 @@ site lacks: `popover`, `input` and `sidebar-*` alias the site's palette, while
 radius scale and its `.dark` block are left out, because each would restyle the
 site's own pages.
 
-With the flag off, page generation is the same single `complete()` call as
-before, with the same prompt.
+With the tools off, page generation is the same single `complete()` call as
+before, with the same prompt. Follow-up changes never use them.
 
 **The registry** is a pinned copy in `registry/shadcn/` (style `new-york-v4`,
 Tailwind v4 + React 19). `meta.json` records where it came from and when. To

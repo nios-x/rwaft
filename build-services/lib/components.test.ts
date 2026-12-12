@@ -15,6 +15,7 @@ import {
 	getComponent,
 	listComponents,
 	releaseComponentState,
+	resolveComponentTools,
 	rewriteImports,
 	validateTargetPath,
 } from "./components.ts"
@@ -282,6 +283,23 @@ describe("the tool set", () => {
 })
 
 describe("helpers", () => {
+	test("a build's own choice wins over ENABLE_COMPONENT_TOOLS; none falls back to it", () => {
+		const saved = process.env.ENABLE_COMPONENT_TOOLS
+		try {
+			process.env.ENABLE_COMPONENT_TOOLS = "true"
+			expect(resolveComponentTools(false)).toBe(false)
+			expect(resolveComponentTools(undefined)).toBe(true)
+			process.env.ENABLE_COMPONENT_TOOLS = "false"
+			expect(resolveComponentTools(true)).toBe(true)
+			expect(resolveComponentTools(undefined)).toBe(false)
+			delete process.env.ENABLE_COMPONENT_TOOLS
+			expect(resolveComponentTools(undefined)).toBe(false)
+		} finally {
+			if (saved === undefined) delete process.env.ENABLE_COMPONENT_TOOLS
+			else process.env.ENABLE_COMPONENT_TOOLS = saved
+		}
+	})
+
 	test("validateTargetPath normalises a leading ./", () => {
 		expect(validateTargetPath("./src/components/x/dialog.tsx", ".tsx")).toBe("src/components/x/dialog.tsx")
 	})

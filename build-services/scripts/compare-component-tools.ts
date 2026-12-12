@@ -38,12 +38,11 @@ interface Run {
 
 async function generate(plan: AppPlan, prompt: string, tools: boolean): Promise<Run> {
 	const dir = await fs.mkdtemp(path.join(os.tmpdir(), "rwaft-compare-"))
-	process.env.ENABLE_COMPONENT_TOOLS = tools ? "true" : "false"
 	const metrics = newMetrics(tools)
 	try {
 		await fs.writeFile(path.join(dir, "package.json"), JSON.stringify({ name: "compare", private: true, type: "module", dependencies: { react: "^19.1.0", "react-dom": "^19.1.0", "lucide-react": "^1.60.0", "react-router-dom": "^7.18.0" } }, null, 2))
 		await writeFoundation(dir, plan)
-		await withMetrics(metrics, () => generatePages(dir, plan, prompt))
+		await withMetrics(metrics, () => generatePages(dir, plan, prompt, { componentTools: tools }))
 		return { prompt, mode: tools ? "on" : "off", metrics }
 	} catch (error) {
 		return { prompt, mode: tools ? "on" : "off", metrics, error: (error as Error).message }
