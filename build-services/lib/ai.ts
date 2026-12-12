@@ -5,6 +5,7 @@ import type { ChatCompletionTool, ChatCompletionMessageParam } from "openai/reso
 import { executeOperation, executeToolRequest } from "./tools.ts"
 import { jobLog, serverLog } from "./joblog.ts"
 import { composeSystemPrompt } from "./skills.ts"
+import { recordUsage } from "./metrics.ts"
 import "./config.ts"
 
 // ── Client factory ──────────────────────────────────────────────────────────
@@ -877,8 +878,73 @@ export async function complete({ system, user, label, timeoutMs = GENERATION_TIM
 	)
 	const content = response.choices[0]?.message?.content ?? ""
 	const usage = response.usage
+	recordUsage(usage)
 	const tokens = usage ? ` · ${usage.prompt_tokens} in / ${usage.completion_tokens} out tokens` : ""
 	jobLog(`  [ai] ${label}: ${((Date.now() - started) / 1_000).toFixed(1)}s${tokens}`)
 	if (!content.trim()) throw new Error(`The model returned an empty answer for ${label}`)
 	return content
+}
+
+// ── Completions with tools ──────────────────────────────────────────────────
+
+/** Tools a completion may call: their definitions, and what runs when one is called. */
+export interface ToolSet {
+	definitions: ChatCompletionTool[]
+	/** Runs one call. The string goes back to the model as the tool's result. */
+	run(name: string, args: Record<string, unknown>): Promise<string>
+}
+
+/** Rounds of tool calls that run before the model is told to answer. Each round resends the conversation. */
+const MAX_TOOL_ROUNDS = Math.max(1, Number(process.env.COMPONENT_TOOL_ROUNDS || 3))
+
+/**
+ * complete(), but the model may call `tools` before it answers. Each round
+ * runs every call in the response and sends the results back; the first
+ * response without tool calls is the answer, returned exactly as complete()
+ * returns one. After MAX_TOOL_ROUNDS rounds further calls are refused once,
+ * and the response after that is the answer whatever it holds.
+ */
+export async function completeWithTools({ system, user, label, timeoutMs = GENERATION_TIMEOUT_MS, tools }: CompleteOptions & { tools: ToolSet }): Promise<string> {
+	const started = Date.now()
+	const modelChain = getModelChain()
+	const exhaustedEntries = new Set<string>()
+	const messages: ChatCompletionMessageParam[] = [{ role: "system", content: system }, { role: "user", content: user }]
+	let inputTokens = 0
+	let outputTokens = 0
+	let toolCalls = 0
+
+	for (let round = 1; ; round++) {
+		const response = await callWithRetry(modelChain, messages, tools.definitions, exhaustedEntries, timeoutMs, REASONING_EFFORT || undefined)
+		recordUsage(response.usage)
+		inputTokens += response.usage?.prompt_tokens ?? 0
+		outputTokens += response.usage?.completion_tokens ?? 0
+		const message = response.choices[0]?.message
+		const calls = message?.tool_calls ?? []
+
+		if (calls.length === 0 || round > MAX_TOOL_ROUNDS + 1) {
+			const content = message?.content ?? ""
+			const tokens = response.usage ? ` · ${inputTokens} in / ${outputTokens} out tokens` : ""
+			jobLog(`  [ai] ${label}: ${((Date.now() - started) / 1_000).toFixed(1)}s · ${round} round${round === 1 ? "" : "s"}, ${toolCalls} tool call${toolCalls === 1 ? "" : "s"}${tokens}`)
+			if (!content.trim()) throw new Error(`The model returned an empty answer for ${label}`)
+			return content
+		}
+
+		// The assistant turn goes back as it came: Gemini needs its thought signatures on the tool calls.
+		messages.push(message!)
+		for (const call of calls) {
+			toolCalls++
+			let result: string
+			if (round > MAX_TOOL_ROUNDS) {
+				result = JSON.stringify({ error: "No more tool calls. Answer now with the files." })
+			} else {
+				try {
+					const args: unknown = JSON.parse(call.function.arguments || "{}")
+					result = await tools.run(call.function.name, args && typeof args === "object" ? args as Record<string, unknown> : {})
+				} catch (error) {
+					result = JSON.stringify({ error: error instanceof SyntaxError ? "Malformed JSON in the arguments; send valid JSON." : (error as Error).message })
+				}
+			}
+			messages.push({ role: "tool", tool_call_id: call.id, content: result })
+		}
+	}
 }

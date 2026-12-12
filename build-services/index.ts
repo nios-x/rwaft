@@ -30,6 +30,8 @@ import { releaseJobState } from "./lib/tools.ts"
 import { planApp, type AppPlan } from "./lib/plan.ts"
 import { writeFoundation } from "./lib/foundation.ts"
 import { generatePages, repairFromBuildFailure } from "./lib/pages.ts"
+import { releaseComponentState, resolveComponentTools } from "./lib/components.ts"
+import { describeMetrics, newMetrics, withMetrics } from "./lib/metrics.ts"
 import {
 	runWithJobContext,
 	jobLog,
@@ -110,6 +112,8 @@ interface JobPayload {
 	prompt?: string
 	/** A prompt job that changes this earlier build instead of starting a new app. */
 	baseId?: string
+	/** A new app: let the page writer pull shadcn components (lib/components.ts). Unset: ENABLE_COMPONENT_TOOLS decides. */
+	componentTools?: boolean
 	/** A pull request job's target repository. */
 	repo?: { owner: string; name: string }
 	/** Pull requests: whether access to private repositories was granted. */
@@ -845,6 +849,7 @@ function parsePayload(raw: string, label: string): JobPayload | null {
 			url: parsed.url,
 			prompt: parsed.prompt,
 			baseId: typeof parsed.baseId === "string" && /^[a-z0-9]{8}$/.test(parsed.baseId) ? parsed.baseId : undefined,
+			componentTools: typeof parsed.componentTools === "boolean" ? parsed.componentTools : undefined,
 			repo: typeof parsed.repo?.owner === "string" && typeof parsed.repo?.name === "string"
 				&& /^[A-Za-z0-9-]{1,39}$/.test(parsed.repo.owner) && /^[A-Za-z0-9._-]{1,100}$/.test(parsed.repo.name)
 				? { owner: parsed.repo.owner, name: parsed.repo.name }
@@ -990,6 +995,7 @@ async function pump(
 				await redis.zRem(BUILD_WAITING, id).catch(() => { })
 				await redis.zRem(BUILD_ACTIVE, id).catch(() => { })
 				releaseJobState(projectDir)
+				releaseComponentState(projectDir)
 				await fs.rm(projectDir, { recursive: true, force: true }).catch(() => { })
 				// Ack last: until this runs, a crash leaves the job recoverable.
 				await redis.lRem(processing, 1, raw!).catch(() => { })
@@ -1009,10 +1015,27 @@ const deployWorker = () => pump("deploy", "deploy", DEPLOY_QUEUE, DEPLOY_PROCESS
 	await cleanup(payload.id, projectDir)
 })
 
-/** A new app from a prompt: plan, foundation, then every page. */
-const createApp = async (projectDir: string, prompt: string) => {
+/**
+ * A new app from a prompt: plan, foundation, then every page. `componentTools`
+ * is the request's choice (the console's toggle); without one the worker's
+ * ENABLE_COMPONENT_TOOLS decides.
+ */
+const createApp = async (projectDir: string, prompt: string, requested?: boolean) => {
 	await scaffoldViteProject(projectDir, { install: false })
 
+	// Tokens and component-tool use for everything up to the build, in one log
+	// line, logged even when a step fails.
+	const componentTools = resolveComponentTools(requested)
+	const metrics = newMetrics(componentTools)
+	try {
+		const plan = await withMetrics(metrics, () => planAndWrite(projectDir, prompt, componentTools))
+		return { plan: plan as AppPlan | undefined, history: [prompt] }
+	} finally {
+		jobLog(describeMetrics(metrics))
+	}
+}
+
+const planAndWrite = async (projectDir: string, prompt: string, componentTools: boolean) => {
 	// 1. Plan: pages and the design schema, in one call. It needs no files, so
 	//    it runs while npm installs the scaffold instead of after it.
 	jobLog("Planning your app: pages, colours and fonts…")
@@ -1027,9 +1050,9 @@ const createApp = async (projectDir: string, prompt: string) => {
 
 	// 3. Pages: one call per page, in parallel, against the same design schema.
 	jobLog("Asking the AI to write your application...")
-	const files = await generatePages(projectDir, plan, prompt)
+	const files = await generatePages(projectDir, plan, prompt, { componentTools })
 	jobLog(`AI wrote ${files.length} files across ${plan.pages.length} page${plan.pages.length === 1 ? "" : "s"}`)
-	return { plan: plan as AppPlan | undefined, history: [prompt] }
+	return plan
 }
 
 /** A follow-up change: the earlier build's kept source, plus one edit. */
@@ -1060,7 +1083,7 @@ const promptWorker = () => pump("prompt", "prompt", PROMPT_QUEUE, PROMPT_PROCESS
 
 	const { plan, history } = payload.baseId
 		? await changeApp(projectDir, payload.prompt, payload.baseId, redis)
-		: await createApp(projectDir, payload.prompt)
+		: await createApp(projectDir, payload.prompt, payload.componentTools)
 
 	// Real photographs for the placeholder images, before the build bundles
 	// the source (lib/photos.ts). A no-op without PEXELS_API_KEY.

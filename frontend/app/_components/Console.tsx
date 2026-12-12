@@ -13,6 +13,7 @@ import { deriveProgress, type BuildKind } from "../../lib/stages"
 import { repositoryLabel, usePullRequest, type PullRequestInput } from "../../lib/usePullRequest"
 import { useRepoBranches } from "../../lib/useRepoBranches"
 import { rememberRepo, useRecentRepos } from "../../lib/recentRepos"
+import { setComponentTools, useComponentTools } from "../../lib/useComponentTools"
 import { STATE_LABEL, viewOf } from "../../lib/builds"
 import { GoogleButton, TokenShop, openTokenShop } from "./Account"
 import { Header } from "./Header"
@@ -220,6 +221,8 @@ export function Console({ footer, features }: ConsoleProps) {
   const editTarget = build?.kind === "prompt" && mode === "prompt"
     ? build.state === "live" ? build.id : build.state === "failed" ? build.parentId : undefined
     : undefined
+  // The "Use shadcn" toggle, remembered by this browser. A new app sends it; a change never pulls components.
+  const componentTools = useComponentTools()
   // Inside an open pull request, the PR tab adds a commit to it. A failed
   // follow-up retries against the pull request it was adding to.
   const prTargetId = build?.kind === "pr" && mode === "pr"
@@ -269,7 +272,7 @@ export function Console({ footer, features }: ConsoleProps) {
       const response = await fetch(`${BACKEND_URL}/${mode === "deploy" ? "deploy" : "prompt"}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-User-Id": userId, ...auth.authHeaders() },
-        body: JSON.stringify(mode === "deploy" ? { url: source, userId } : { prompt: source, userId, ...(editTarget ? { from: editTarget } : {}) }),
+        body: JSON.stringify(mode === "deploy" ? { url: source, userId } : { prompt: source, userId, ...(editTarget ? { from: editTarget } : { componentTools }) }),
       })
       const result = await readApiJson<{ id?: string; url?: string; message?: string; code?: string; balance?: number; charged?: number }>(response)
 
@@ -345,6 +348,7 @@ export function Console({ footer, features }: ConsoleProps) {
       target: prTarget ? { repo: prTarget.repo, number: prTarget.number } : null,
       recentRepos,
     },
+    components: { available: !editTarget, on: componentTools, set: setComponentTools },
     notice: pullRequest.phase.step === "authorizing" ? (
       <>
         <p className="gh-progress"><span className="gh-spinner" aria-hidden="true" />Approve access in the GitHub window…</p>
