@@ -3,8 +3,8 @@
 import { useSyncExternalStore } from "react"
 
 /**
- * The prompt box's "shadcn components" toggle: whether a new app's pages may
- * pull default shadcn/ui components (build-services/lib/components.ts). Off
+ * The prompt box's "Use shadcn" toggle: whether a new app's pages use
+ * default shadcn/ui components (build-services/lib/components.ts). Off
  * unless this browser turned it on; sent with every new app as
  * `componentTools`. A per-viewer preference: losing it (private window,
  * cleared storage) only turns it back off.

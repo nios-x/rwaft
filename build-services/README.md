@@ -42,12 +42,15 @@ Guidance that contradicts the scaffold costs a build.
 
 ## Component tools (shadcn/ui)
 
-Each build decides for itself. The console's **shadcn components** checkbox
-(next to "Describe an app"; off by default and remembered by the browser) is
-sent with a new app as `componentTools`. A job without the field (an older
-client, or one queued before a deploy) falls back to `ENABLE_COMPONENT_TOOLS`.
-With the tools on, each page call (`lib/pages.ts`) can call two tools before it
-answers (`lib/components.ts`):
+Each build decides for itself. The console's **Use shadcn** checkbox (next to
+"Describe an app"; off by default and remembered by the browser) is sent with a
+new app as `componentTools`. A job without the field (an older client, or one
+queued before a deploy) falls back to `ENABLE_COMPONENT_TOOLS`. With the tools
+on, each page call (`lib/pages.ts`) gets two tools (`lib/components.ts`) and an
+appended prompt section asking it to use them for standard primitives (dialog,
+select, tabs, ...) instead of writing its own. Comparison runs showed that when
+the tools were only optional, the model browsed the list and wrote its own
+anyway.
 
 - `list_components()` returns `[{ name, description }]`.
 - `get_component({ name, path? })` copies a default shadcn/ui component, and

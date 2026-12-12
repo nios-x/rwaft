@@ -824,7 +824,7 @@ app.post(
 			res.status(400).json({ status: "failed", message: "A prompt is required" })
 			return
 		}
-		// The console's "shadcn components" toggle: whether the worker may pull
+		// The console's "Use shadcn" toggle: whether the worker pulls
 		// default shadcn/ui components into a new app. Left out, the worker decides.
 		if (body.componentTools !== undefined && typeof body.componentTools !== "boolean") {
 			res.status(400).json({ status: "failed", message: "componentTools must be true or false" })

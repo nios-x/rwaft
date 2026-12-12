@@ -221,7 +221,7 @@ export function Console({ footer, features }: ConsoleProps) {
   const editTarget = build?.kind === "prompt" && mode === "prompt"
     ? build.state === "live" ? build.id : build.state === "failed" ? build.parentId : undefined
     : undefined
-  // The "shadcn components" toggle, remembered by this browser. A new app sends it; a change never pulls components.
+  // The "Use shadcn" toggle, remembered by this browser. A new app sends it; a change never pulls components.
   const componentTools = useComponentTools()
   // Inside an open pull request, the PR tab adds a commit to it. A failed
   // follow-up retries against the pull request it was adding to.

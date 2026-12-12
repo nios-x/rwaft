@@ -48,7 +48,7 @@ export interface PromptBoxProps {
 	pr: PullRequestFields
 	/** Progress shown under the box, e.g. while GitHub's consent window is open. */
 	notice: ReactNode | null
-	/** The "shadcn components" toggle; offered for a new app only (a change never pulls components). */
+	/** The "Use shadcn" toggle; offered for a new app only (a change never pulls components). */
 	components: { available: boolean; on: boolean; set: (on: boolean) => void }
 }
 
@@ -165,8 +165,8 @@ export function PromptBox(props: PromptBoxProps & { size: "hero" | "compact"; pl
 					{mode === "pr" && pullRequestFields}
 					{mode === "prompt" && components.available && (
 						<div className="prompt-options">
-							{checkbox("shadcn components", components.on, components.set,
-								"Lets the AI add ready-made shadcn/ui components (dialogs, selects, tabs, calendars…) instead of writing them itself. Off: it writes every component itself.")}
+							{checkbox("Use shadcn", components.on, components.set,
+								"On: the AI uses ready-made shadcn/ui components (dialogs, selects, tabs, calendars…) instead of writing them itself. Off: it writes every component itself, as before.")}
 						</div>
 					)}
 					<label className="sr-only" htmlFor={`prompt-${size}`}>{LABELS[mode]}</label>

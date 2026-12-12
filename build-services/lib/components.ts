@@ -620,10 +620,15 @@ export const COMPONENT_TOOL_DEFINITIONS: ChatCompletionTool[] = [
 	},
 ]
 
-/** The appended system-prompt section. Only sent with the tools, so only with ENABLE_COMPONENT_TOOLS=true. */
+/**
+ * The appended system-prompt section, sent only with the tools (the console's
+ * "Use shadcn" toggle). Its last sentence asks the model to use the tools for
+ * standard primitives: when they were only optional, it browsed the list and
+ * wrote its own dialogs anyway.
+ */
 export const COMPONENT_TOOLS_PROMPT = `--- COMPONENT TOOLS ---
 
-You have access to \`list_components\` and \`get_component\`. These give you default shadcn/ui components. When you need a standard UI primitive (button, dialog, dropdown, tabs, accordion, input, select, etc.), you may call get_component instead of writing it yourself. The file is added to the project automatically; don't output its code. Import it using the returned import line and style it with className as you normally would. Use of these tools is optional.`
+You have access to \`list_components\` and \`get_component\`. These give you default shadcn/ui components. When you need a standard UI primitive (button, dialog, dropdown, tabs, accordion, input, select, etc.), you may call get_component instead of writing it yourself. The file is added to the project automatically; don't output its code. Import it using the returned import line and style it with className as you normally would. When the page needs a standard UI primitive that get_component offers (dialog, select, tabs, accordion, dropdown, calendar, etc.), use get_component instead of writing it yourself, and style it with className to match the design.`
 
 /**
  * The two tools for one project. `onWritten` hears about every file a call
