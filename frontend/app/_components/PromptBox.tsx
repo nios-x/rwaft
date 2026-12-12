@@ -48,6 +48,8 @@ export interface PromptBoxProps {
 	pr: PullRequestFields
 	/** Progress shown under the box, e.g. while GitHub's consent window is open. */
 	notice: ReactNode | null
+	/** The "shadcn components" toggle; offered for a new app only (a change never pulls components). */
+	components: { available: boolean; on: boolean; set: (on: boolean) => void }
 }
 
 const PLACEHOLDERS: Record<BuildKind, string> = {
@@ -66,7 +68,7 @@ const LABELS: Record<BuildKind, string> = {
 export const hasIssueLink = (value: string) => /github\.com\/[^/\s]+\/[^/\s]+\/issues\/\d+/i.test(value)
 
 export function PromptBox(props: PromptBoxProps & { size: "hero" | "compact"; placeholder?: string }) {
-	const { mode, setMode, value, setValue, onSubmit, submitting, canSubmit, costLabel, blocked, error, inputRef, size, pr } = props
+	const { mode, setMode, value, setValue, onSubmit, submitting, canSubmit, costLabel, blocked, error, inputRef, size, pr, components } = props
 
 	const onKey = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
 		// Enter sends, Shift+Enter breaks the line, as in every chat box.
@@ -161,6 +163,12 @@ export function PromptBox(props: PromptBoxProps & { size: "hero" | "compact"; pl
 			) : (
 				<form className="prompt" onSubmit={onSubmit}>
 					{mode === "pr" && pullRequestFields}
+					{mode === "prompt" && components.available && (
+						<div className="prompt-options">
+							{checkbox("shadcn components", components.on, components.set,
+								"Lets the AI add ready-made shadcn/ui components (dialogs, selects, tabs, calendars…) instead of writing them itself. Off: it writes every component itself.")}
+						</div>
+					)}
 					<label className="sr-only" htmlFor={`prompt-${size}`}>{LABELS[mode]}</label>
 					<textarea
 						id={`prompt-${size}`}
