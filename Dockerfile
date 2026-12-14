@@ -48,6 +48,14 @@ RUN cd /tmp/shadcn-prefetch \
     && rm -rf /tmp/shadcn-prefetch \
     && chown -R bun:bun /home/bun/.npm
 
+# The Minimalist design's packages beyond shadcn's (Geist, the typography
+# plugin, what blocks use), cached the same way. See Dockerfile.worker.
+COPY build-services/registry/blocks/prefetch/package.json /tmp/minimalist-prefetch/package.json
+RUN cd /tmp/minimalist-prefetch \
+    && npm install --include=dev --legacy-peer-deps --ignore-scripts --no-audit --no-fund --loglevel=warn --cache /home/bun/.npm \
+    && rm -rf /tmp/minimalist-prefetch \
+    && chown -R bun:bun /home/bun/.npm
+
 COPY backend-services ./backend-services
 COPY build-services ./build-services
 COPY docker/start.sh /app/start.sh
