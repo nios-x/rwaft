@@ -56,6 +56,13 @@ RUN cd /tmp/minimalist-prefetch \
     && rm -rf /tmp/minimalist-prefetch \
     && chown -R bun:bun /home/bun/.npm
 
+# The orza design mode's packages. See Dockerfile.worker.
+COPY build-services/registry/orza/prefetch/package.json /tmp/orza-prefetch/package.json
+RUN cd /tmp/orza-prefetch \
+    && npm install --include=dev --legacy-peer-deps --ignore-scripts --no-audit --no-fund --loglevel=warn --cache /home/bun/.npm \
+    && rm -rf /tmp/orza-prefetch \
+    && chown -R bun:bun /home/bun/.npm
+
 COPY backend-services ./backend-services
 COPY build-services ./build-services
 COPY docker/start.sh /app/start.sh

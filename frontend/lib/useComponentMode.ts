@@ -6,12 +6,13 @@ import { useSyncExternalStore } from "react"
  * The prompt box's design choice for a new app (build-services/lib/components.ts):
  *   minimalist  the locked neutral design system built from blocks (the default)
  *   shadcn      shadcn/ui components on a design the planner picks
+ *   orza        orza's components only, on a design the planner picks
  * Remembered by this browser and sent with every new app as `components`. A
  * per-viewer preference: losing it (private window, cleared storage) only
  * brings back the default.
  */
-export type ComponentMode = "minimalist" | "shadcn"
-export const COMPONENT_MODES: readonly ComponentMode[] = ["minimalist", "shadcn"]
+export type ComponentMode = "minimalist" | "shadcn" | "orza"
+export const COMPONENT_MODES: readonly ComponentMode[] = ["minimalist", "shadcn", "orza"]
 export const DEFAULT_COMPONENT_MODE: ComponentMode = "minimalist"
 
 const STORAGE_KEY = "rwaft:component-mode"

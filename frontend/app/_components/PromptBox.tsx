@@ -175,6 +175,7 @@ export function PromptBox(props: PromptBoxProps & { size: "hero" | "compact"; pl
 								<span className="design-choice-label" aria-hidden="true">Design</span>
 								{designOption("minimalist", "Minimalist", "A clean, neutral design every time: shadcn/ui on Geist with one accent colour, built from ready-made sections. Your app's identity comes from its content.")}
 								{designOption("shadcn", "shadcn", "The AI picks fonts and colours for your app and uses ready-made shadcn/ui components (dialogs, selects, tabs, calendars…).")}
+								{designOption("orza", "orza", "The AI picks fonts and colours for your app and builds it only from orza's components (buttons, dialogs, tabs, motion and shader pieces), coloured from your app's palette.")}
 							</div>
 						</div>
 					)}
