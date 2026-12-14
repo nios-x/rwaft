@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "bioluminescence",
+  "title": "Bioluminescence",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A shader backdrop of slow light under water in the aurora colours: a wash on paper, a glow on ink.",
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/gl"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/bioluminescence.tsx",
+      "content": "\"use client\"\n\nimport { useRef, type ComponentProps } from \"react\"\n\nimport { useBackdropTarget, useShader } from \"@/lib/orza-gl\"\nimport { cn } from \"@/lib/orza-utils\"\n\n/**\n * The swell as a chart draws it: one fine line for every step in height. The\n * lines are threads of light. Most of each is faint; a glint runs along it, and\n * where the pointer stirs the water the threads bend and burn orange. A few\n * sines per pixel, so it is cheap at any size.\n */\nconst threads = `\nuniform float u_px;\nuniform float u_gap;\n\nfloat swell(vec2 p) {\n  float t = u_time * 0.22;\n  vec2 q = p + 0.18 * vec2(sin(p.y * 2.1 + t), cos(p.x * 1.7 - t * 0.8));\n  float h = 0.55 * sin(q.x * 1.5 + q.y * 2.2 - t * 1.3) + 0.35 * sin(q.x * -2.3 + q.y * 1.6 + t) + 0.14 * sin(q.x * 4.6 + q.y * 3.1 - t * 1.9);\n  vec2 d = p - u_pointer * u_resolution / u_resolution.y;\n  return h + u_hover * 0.75 * exp(-dot(d, d) * 9.0);\n}\n\nvoid main() {\n  vec2 p = gl_FragCoord.xy / u_resolution.y;\n  float e = 1.0 / u_resolution.y;\n  float h = swell(p);\n  float slope = length(vec2(swell(p + vec2(e, 0.0)) - h, swell(p + vec2(0.0, e)) - h));\n\n  // How far this pixel is from the nearest line, in pixels.\n  float steps = u_resolution.y / (u_px * u_gap) * 0.42;\n  float off = abs(fract(h * steps) - 0.5) / max(slope * steps, 1e-5);\n  float line = 1.0 - smoothstep(0.35 * u_px, 1.15 * u_px, off);\n\n  float glint = pow(0.5 + 0.5 * sin(p.x * 5.0 - p.y * 3.0 + h * 4.0 - u_time * 0.9), 6.0);\n  vec2 d = p - u_pointer * u_resolution / u_resolution.y;\n  float warm = u_hover * exp(-dot(d, d) * 11.0);\n  float crest = smoothstep(0.35, 0.7, h);\n\n  vec3 col = mix(u_colors[0], u_colors[1], glint);\n  col = mix(col, u_colors[2], clamp(max(warm * 1.3, crest), 0.0, 1.0));\n  gl_FragColor = vec4(col * line, line);\n}\n`\n\nconst threadColors = [\"--border-strong\", \"--primary\", \"--sail\"]\n\n/**\n * Current's shader backdrop: the sea at night drawn in fine threads of light,\n * like the lines on a chart, that bend and burn orange where the pointer stirs\n * them. Place it inside a `relative isolate` container; it fills it and sits\n * behind the content, and the container's own background shows between the\n * threads. Decorative only (aria-hidden). It pauses off screen; with reduced\n * motion it is one still frame, and without WebGL there are no lines.\n */\nexport function Bioluminescence({\n  colors = threadColors,\n  gap = 16,\n  speed = 1,\n  className,\n  ...props\n}: ComponentProps<\"div\"> & {\n  /** Three colours: a thread at rest, its glint, and where it burns. CSS colours or token names. */\n  colors?: readonly string[]\n  /** Roughly how many pixels lie between two threads. */\n  gap?: number\n  /** Multiplies time. Changes ease in; 0 holds it still. */\n  speed?: number\n}) {\n  const canvasRef = useRef<HTMLCanvasElement>(null)\n  const wrapRef = useRef<HTMLDivElement>(null)\n  const hoverTarget = useBackdropTarget(wrapRef)\n  const running = useShader(canvasRef, threads, {\n    colors,\n    speed,\n    hoverTarget,\n    // Fine lines need the screen's own pixels.\n    maxPixelRatio: 2,\n    uniforms: () => ({ u_gap: gap, u_px: (canvasRef.current?.width ?? 1) / Math.max(1, canvasRef.current?.clientWidth ?? 1) }),\n  })\n\n  return (\n    <div\n      ref={wrapRef}\n      aria-hidden\n      data-slot=\"bioluminescence\"\n      data-running={running ? \"\" : undefined}\n      className={cn(\"pointer-events-none absolute inset-0 -z-10 overflow-hidden\", className)}\n      {...props}\n    >\n      <canvas ref={canvasRef} className=\"absolute inset-0 size-full\" />\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "current"
+  ],
+  "type": "registry:ui"
+}

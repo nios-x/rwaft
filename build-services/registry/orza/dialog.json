@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "dialog",
+  "title": "Dialog",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A task that needs the page's full attention: overlay paper in a cool metal edge over a blurred scrim. Built on Radix Dialog.",
+  "dependencies": [
+    "radix-ui",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/quicksilver"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/dialog.tsx",
+      "content": "\"use client\"\n\nimport { XIcon } from \"lucide-react\"\nimport { Dialog as DialogPrimitive } from \"radix-ui\"\nimport type { ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\nimport { Quicksilver } from \"@/registry/orza/ui/quicksilver\"\n\nexport function Dialog(props: ComponentProps<typeof DialogPrimitive.Root>) {\n  return <DialogPrimitive.Root data-slot=\"dialog\" {...props} />\n}\n\nexport function DialogTrigger(props: ComponentProps<typeof DialogPrimitive.Trigger>) {\n  return <DialogPrimitive.Trigger data-slot=\"dialog-trigger\" {...props} />\n}\n\nexport function DialogClose(props: ComponentProps<typeof DialogPrimitive.Close>) {\n  return <DialogPrimitive.Close data-slot=\"dialog-close\" {...props} />\n}\n\n/** The scrim: the page at 60% behind an 8px blur, as behind Compass. */\nexport function DialogOverlay({ className, ...props }: ComponentProps<typeof DialogPrimitive.Overlay>) {\n  return (\n    <DialogPrimitive.Overlay\n      data-slot=\"dialog-overlay\"\n      className={cn(\n        \"fixed inset-0 z-50 bg-background/60 backdrop-blur-sm\",\n        \"data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out\",\n        className\n      )}\n      {...props}\n    />\n  )\n}\n\n/**\n * A task that needs the page's full attention: a confirmation, a short form.\n * Overlay paper in a cool edge of liquid metal, centred over a blurred scrim.\n * Focus moves inside and stays there; Escape, the close button or a click on\n * the scrim closes it and returns focus to the trigger. Give it a DialogTitle.\n */\nexport function DialogContent({\n  className,\n  children,\n  showClose = true,\n  closeLabel = \"Close\",\n  ...props\n}: ComponentProps<typeof DialogPrimitive.Content> & {\n  /** The × in the corner. Keep it unless the footer has a clear way out. */\n  showClose?: boolean\n  closeLabel?: string\n}) {\n  return (\n    <DialogPrimitive.Portal>\n      <DialogOverlay />\n      <DialogPrimitive.Content\n        data-slot=\"dialog-content\"\n        className={cn(\n          \"fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto\",\n          \"rounded-xl bg-surface-overlay p-6 text-primary shadow-overlay outline-none\",\n          \"motion-safe:data-[state=open]:animate-enter motion-safe:data-[state=closed]:animate-exit\",\n          \"motion-reduce:data-[state=open]:animate-fade-in motion-reduce:data-[state=closed]:animate-fade-out\",\n          className\n        )}\n        {...props}\n      >\n        {children}\n        {showClose ? (\n          <DialogPrimitive.Close\n            data-slot=\"dialog-close\"\n            aria-label={closeLabel}\n            className={cn(\n              \"absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-md text-tertiary\",\n              \"transition-colors duration-150 ease-standard hover:bg-surface-raised hover:text-primary\",\n              \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\"\n            )}\n          >\n            <XIcon aria-hidden className=\"size-4\" strokeWidth={1.5} />\n          </DialogPrimitive.Close>\n        ) : null}\n        <Quicksilver ring={2} heat={0.12} />\n      </DialogPrimitive.Content>\n    </DialogPrimitive.Portal>\n  )\n}\n\nexport function DialogHeader({ className, ...props }: ComponentProps<\"div\">) {\n  return <div data-slot=\"dialog-header\" className={cn(\"flex flex-col gap-1.5 pr-8\", className)} {...props} />\n}\n\n/** Actions, right-aligned; on small screens they stack with the main one on top. */\nexport function DialogFooter({ className, ...props }: ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"dialog-footer\"\n      className={cn(\"flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end\", className)}\n      {...props}\n    />\n  )\n}\n\nexport function DialogTitle({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {\n  return <DialogPrimitive.Title data-slot=\"dialog-title\" className={cn(\"text-headline-sm text-primary\", className)} {...props} />\n}\n\nexport function DialogDescription({ className, ...props }: ComponentProps<typeof DialogPrimitive.Description>) {\n  return <DialogPrimitive.Description data-slot=\"dialog-description\" className={cn(\"text-body-md text-secondary\", className)} {...props} />\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "rigging"
+  ],
+  "type": "registry:ui"
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "segmented",
+  "title": "Segmented",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "Two to five options with exactly one on: an ink key slides to the chosen segment. Built on Radix Toggle Group.",
+  "dependencies": [
+    "motion",
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/motion"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/segmented.tsx",
+      "content": "\"use client\"\n\nimport { LayoutGroup, motion } from \"motion/react\"\nimport { ToggleGroup as ToggleGroupPrimitive } from \"radix-ui\"\nimport { createContext, useContext, useId, useState, type ComponentProps } from \"react\"\n\nimport { spring, usePrefersReducedMotion } from \"@/lib/orza-motion\"\nimport { cn } from \"@/lib/orza-utils\"\n\ntype SegmentedContextValue = { value: string; size: \"sm\" | \"md\" }\nconst SegmentedContext = createContext<SegmentedContextValue | null>(null)\n\n/**\n * A row of two to five options where exactly one is on, such as a time range\n * or a view. The chosen segment is an ink key that slides to it (Motion\n * layoutId, snappy spring), with its icon in orange. Arrow keys move between\n * segments; it never ends up with none chosen. With reduced motion the key\n * jumps. Name it with aria-label.\n */\nexport function Segmented({\n  value: valueProp,\n  defaultValue,\n  onValueChange,\n  size = \"md\",\n  disabled,\n  loop = true,\n  className,\n  ...props\n}: Omit<ComponentProps<\"div\">, \"defaultValue\" | \"dir\" | \"onChange\"> & {\n  value?: string\n  defaultValue?: string\n  onValueChange?: (value: string) => void\n  size?: \"sm\" | \"md\"\n  disabled?: boolean\n  /** Arrow keys wrap from the last segment to the first. */\n  loop?: boolean\n}) {\n  const [uncontrolled, setUncontrolled] = useState(defaultValue ?? \"\")\n  const value = valueProp ?? uncontrolled\n  const id = useId()\n\n  return (\n    <SegmentedContext.Provider value={{ value, size }}>\n      <LayoutGroup id={id}>\n        <ToggleGroupPrimitive.Root\n          type=\"single\"\n          data-slot=\"segmented\"\n          data-size={size}\n          value={value}\n          onValueChange={(next) => {\n            // Pressing the chosen segment again would clear it; a segmented control always has one.\n            if (!next) return\n            setUncontrolled(next)\n            onValueChange?.(next)\n          }}\n          disabled={disabled}\n          loop={loop}\n          className={cn(\n            \"inline-flex w-fit items-center gap-0.5 rounded-md bg-surface p-0.5 shadow-hairline\",\n            size === \"sm\" ? \"h-8\" : \"h-9\",\n            className\n          )}\n          {...props}\n        />\n      </LayoutGroup>\n    </SegmentedContext.Provider>\n  )\n}\n\n/** One segment. Icon-only segments need an aria-label. */\nexport function SegmentedItem({ value, className, children, ...props }: ComponentProps<typeof ToggleGroupPrimitive.Item>) {\n  const context = useContext(SegmentedContext)\n  const reduceMotion = usePrefersReducedMotion()\n  const active = context?.value === value\n\n  return (\n    <ToggleGroupPrimitive.Item\n      data-slot=\"segmented-item\"\n      value={value}\n      className={cn(\n        \"relative isolate inline-flex h-full items-center justify-center gap-1.5 rounded-[8px] px-3 text-label-md whitespace-nowrap text-secondary\",\n        \"transition-colors duration-150 ease-standard not-disabled:hover:text-primary\",\n        \"data-[state=on]:text-on-primary data-[state=on]:not-disabled:hover:text-on-primary\",\n        \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n        \"disabled:cursor-not-allowed disabled:opacity-40\",\n        \"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[state=on]:[&_svg]:text-sail-inverse\",\n        context?.size === \"sm\" && \"px-2.5 text-label-sm\",\n        className\n      )}\n      {...props}\n    >\n      {active ? (\n        <motion.span\n          aria-hidden\n          data-slot=\"segmented-thumb\"\n          layoutId=\"segmented-thumb\"\n          transition={reduceMotion ? { duration: 0 } : spring.snappy}\n          className=\"absolute inset-0 -z-10 rounded-[inherit] bg-primary shadow-[0_1px_2px_var(--shadow-ambient)]\"\n        />\n      ) : null}\n      {children}\n    </ToggleGroupPrimitive.Item>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "hull"
+  ],
+  "type": "registry:ui"
+}

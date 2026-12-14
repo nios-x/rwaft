@@ -1,0 +1,222 @@
+[
+  {
+    "name": "accordion",
+    "description": "Sections that open under their headings, divided by hairlines. Panels fade in; height never animates. Built on Radix Accordion."
+  },
+  {
+    "name": "alert",
+    "description": "A message that stays until its cause is fixed, with a status shape and a status edge so it reads without colour."
+  },
+  {
+    "name": "aurora",
+    "description": "A shader backdrop of northern lights with film grain. Colours, scale, folds and speed are props."
+  },
+  {
+    "name": "avatar",
+    "description": "A picture or initials in a round chip, and a group that overlaps them with a +N count. Built on Radix Avatar."
+  },
+  {
+    "name": "badge",
+    "description": "Pill label with default, flare, outline and status variants and an optional status dot."
+  },
+  {
+    "name": "beacon",
+    "description": "Signal's signature piece: a live-status dot with a fading ring."
+  },
+  {
+    "name": "bento-grid",
+    "description": "A 12-column feature grid whose cells share a 1px border-coloured gap."
+  },
+  {
+    "name": "bioluminescence",
+    "description": "A shader backdrop of slow light under water in the aurora colours: a wash on paper, a glow on ink."
+  },
+  {
+    "name": "build-log",
+    "description": "A terminal that streams a build over SSE or WebSocket, colours ANSI output and follows new lines until you scroll up."
+  },
+  {
+    "name": "button",
+    "description": "Four variants (primary, secondary, ghost, flare), three sizes, square icon sizes and a loading state that keeps its width."
+  },
+  {
+    "name": "checkbox",
+    "description": "16px checkbox with checked, unchecked and indeterminate states, built on Radix Checkbox."
+  },
+  {
+    "name": "compass",
+    "description": "Rigging's signature piece: the ⌘K command palette on cmdk and a Radix Dialog, grouped by family."
+  },
+  {
+    "name": "deck-section",
+    "description": "The band every Deck block sits in: a hairline on top and a container that lines up with Navbar."
+  },
+  {
+    "name": "deploy-status",
+    "description": "One deployment at a glance: queued, building, ready, error or canceled, with a live Beacon and a running timer."
+  },
+  {
+    "name": "dialog",
+    "description": "A task that needs the page's full attention: overlay paper in a cool metal edge over a blurred scrim. Built on Radix Dialog."
+  },
+  {
+    "name": "dock",
+    "description": "Icon buttons that magnify around the pointer, animating scale only."
+  },
+  {
+    "name": "domain-card",
+    "description": "A custom domain with the DNS records to add, its verification status and copy buttons."
+  },
+  {
+    "name": "dropdown-menu",
+    "description": "A list of actions on the overlay surface, with checks, radio choices, shortcuts and submenus. Built on Radix Dropdown Menu."
+  },
+  {
+    "name": "empty-state",
+    "description": "Icon, title, one line on what to do, and up to two actions, on a dashed hairline."
+  },
+  {
+    "name": "env-table",
+    "description": "Environment variables with masked values, reveal on click, copy, and add and delete rows."
+  },
+  {
+    "name": "features",
+    "description": "A bento grid of features, each cell with a small live visual built from orza parts."
+  },
+  {
+    "name": "field",
+    "description": "Label, help text and error wired to one form control, with a standalone Label on Radix."
+  },
+  {
+    "name": "flip-text",
+    "description": "Letters flip up into place one after another, like a split-flap board."
+  },
+  {
+    "name": "horizon-hero",
+    "description": "A hero on the visible page grid, with slow light rays from above and a Flare line on the horizon."
+  },
+  {
+    "name": "input",
+    "description": "36px text field. Surface fill, hairline, raised fill and Flare ring on focus."
+  },
+  {
+    "name": "kbd",
+    "description": "Keyboard key in Geist Mono, plus KbdGroup for combinations."
+  },
+  {
+    "name": "marquee",
+    "description": "A rail that scrolls forever with one CSS transform, pausing on hover."
+  },
+  {
+    "name": "number-ticker",
+    "description": "A number that rolls into place like an odometer, one transform-only wheel per digit."
+  },
+  {
+    "name": "popover",
+    "description": "A small panel of controls next to its trigger, on the overlay surface. Built on Radix Popover."
+  },
+  {
+    "name": "pricing",
+    "description": "Three plans on Spotlight Cards with a monthly or yearly switch; prices roll with Number Ticker."
+  },
+  {
+    "name": "progress",
+    "description": "A 4px progress bar, determinate or indeterminate, moved with transform only."
+  },
+  {
+    "name": "quicksilver",
+    "description": "Liquid metal for any component: a thin edge or a fill of flowing chrome that turns orange with heat. One WebGL context for the whole page."
+  },
+  {
+    "name": "quicksilver-button",
+    "description": "A ring of flowing liquid chrome around an ink or paper button, drawn by a WebGL shader."
+  },
+  {
+    "name": "radio-group",
+    "description": "One choice from a short list, as dots or as cards with a description, built on Radix Radio Group."
+  },
+  {
+    "name": "reveal",
+    "description": "Fades in and lifts 12px as it scrolls into view, once, with a 60ms stagger in groups."
+  },
+  {
+    "name": "ripple-text",
+    "description": "Text that ripples like water under the pointer, its edges splitting into the iris colours. WebGL."
+  },
+  {
+    "name": "sail",
+    "description": "A shader backdrop of spinnaker cloth, filled by the wind, with your text printed on it. Colour, ink and wind are props."
+  },
+  {
+    "name": "segmented",
+    "description": "Two to five options with exactly one on: an ink key slides to the chosen segment. Built on Radix Toggle Group."
+  },
+  {
+    "name": "select",
+    "description": "Single-choice list on the overlay surface, built on Radix Select."
+  },
+  {
+    "name": "separator",
+    "description": "A 1px hairline across or down, with an optional label in the middle."
+  },
+  {
+    "name": "sheet",
+    "description": "A panel that slides over the page from any edge, for settings, filters or details. Built on Radix Dialog."
+  },
+  {
+    "name": "sidebar",
+    "description": "A 240px app sidebar with grouped links under mono eyebrows, a header and a footer."
+  },
+  {
+    "name": "silk",
+    "description": "A shader backdrop of folded, lacquered silk that twists around the pointer. Colours, scale, folds and speed are props."
+  },
+  {
+    "name": "skeleton",
+    "description": "Placeholder blocks with a slow opacity pulse that stops with reduced motion."
+  },
+  {
+    "name": "slider",
+    "description": "A value on a track: pointer, arrow keys, Page Up and Down, Home and End, with an optional label and value."
+  },
+  {
+    "name": "sonar-button",
+    "description": "Hull's signature piece: a ring ripples out from the exact point you pressed."
+  },
+  {
+    "name": "spotlight-card",
+    "description": "A card with a soft light that follows the cursor, moved with transform on a float spring."
+  },
+  {
+    "name": "switch",
+    "description": "On/off toggle built on Radix Switch. The thumb slides over 200ms."
+  },
+  {
+    "name": "table",
+    "description": "A data table in hairlines, with tabular numeric cells, row selection and a sideways scroll for wide tables."
+  },
+  {
+    "name": "tabs",
+    "description": "Radix Tabs with a hairline underline that slides to the active trigger (Motion layoutId)."
+  },
+  {
+    "name": "textarea",
+    "description": "A multi-line field that matches Input and grows with its text up to 320px."
+  },
+  {
+    "name": "tide-text",
+    "description": "A rotating word that rises out of a soft blur; the slot keeps the longest word's width."
+  },
+  {
+    "name": "toast",
+    "description": "Radix Toast with a toast() function you can call from anywhere. Swipe to dismiss."
+  },
+  {
+    "name": "tooltip",
+    "description": "Inverted label on hover or keyboard focus, built on Radix Tooltip."
+  },
+  {
+    "name": "wake-trail",
+    "description": "Current's signature piece: a short wake of Flare dots that fade behind the cursor."
+  }
+]

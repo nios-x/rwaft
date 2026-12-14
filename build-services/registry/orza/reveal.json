@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "reveal",
+  "title": "Reveal",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "Fades in and lifts 12px as it scrolls into view, once, with a 60ms stagger in groups.",
+  "dependencies": [
+    "motion"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/motion"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/reveal.tsx",
+      "content": "\"use client\"\n\nimport { motion, type Variants } from \"motion/react\"\nimport type { ComponentProps, ReactNode } from \"react\"\n\nimport { duration, ease, reducedFade, usePrefersReducedMotion } from \"@/lib/orza-motion\"\nimport { cn } from \"@/lib/orza-utils\"\n\n/**\n * The same states either way, so server and client render alike. With\n * reduced motion the lift and blur settle instantly while the element is\n * still invisible, and only the 150ms fade shows.\n */\nfunction useRevealVariants(): Variants {\n  const reduceMotion = usePrefersReducedMotion()\n  return {\n    hidden: { opacity: 0, y: 12, filter: \"blur(4px)\" },\n    shown: {\n      opacity: 1,\n      y: 0,\n      filter: \"blur(0px)\",\n      transition: reduceMotion ? { duration: 0, opacity: reducedFade } : { duration: duration.reveal, ease: ease.reveal },\n    },\n  }\n}\n\ntype SheetProps = {\n  /** Uncover it from under a solid orange sheet that pulls away to the right. */\n  sheet?: boolean\n}\n\ntype RevealProps = Omit<ComponentProps<typeof motion.div>, \"children\"> &\n  SheetProps & {\n    children?: ReactNode\n    /** Seconds to wait after the element scrolls into view. */\n    delay?: number\n  }\n\n/** The orange sheet, moved with scaleX only. With reduced motion there is none. */\nfunction Sheet() {\n  return (\n    <motion.span\n      aria-hidden\n      data-slot=\"reveal-sheet\"\n      variants={{ hidden: { scaleX: 1 }, shown: { scaleX: 0, transition: { duration: duration.reveal, ease: ease.reveal, delay: 0.12 } } }}\n      className=\"pointer-events-none absolute inset-0 z-10 origin-right bg-sail motion-reduce:hidden\"\n    />\n  )\n}\n\n/**\n * Fades an element in and lifts it 12px as it scrolls into view, once\n * (700ms, reveal curve, a touch of blur). With reduced motion it only fades,\n * in 150ms.\n */\nexport function Reveal({ delay = 0, sheet = false, className, children, ...props }: RevealProps) {\n  const variants = useRevealVariants()\n  return (\n    <motion.div\n      data-slot=\"reveal\"\n      variants={variants}\n      initial=\"hidden\"\n      whileInView=\"shown\"\n      viewport={{ once: true, amount: 0.2 }}\n      transition={{ delay }}\n      className={cn(sheet && \"relative overflow-hidden\", className)}\n      {...props}\n    >\n      {children}\n      {sheet ? <Sheet /> : null}\n    </motion.div>\n  )\n}\n\n/** Reveals its RevealItem children one after another, 60ms apart. */\nexport function RevealGroup({ className, ...props }: ComponentProps<typeof motion.div>) {\n  const reduceMotion = usePrefersReducedMotion()\n  return (\n    <motion.div\n      data-slot=\"reveal-group\"\n      initial=\"hidden\"\n      whileInView=\"shown\"\n      viewport={{ once: true, amount: 0.2 }}\n      variants={{ hidden: {}, shown: { transition: { staggerChildren: reduceMotion ? 0 : duration.revealStagger } } }}\n      className={cn(className)}\n      {...props}\n    />\n  )\n}\n\nexport function RevealItem({\n  sheet = false,\n  className,\n  children,\n  ...props\n}: Omit<ComponentProps<typeof motion.div>, \"children\"> & SheetProps & { children?: ReactNode }) {\n  const variants = useRevealVariants()\n  return (\n    <motion.div\n      data-slot=\"reveal-item\"\n      variants={variants}\n      className={cn(sheet && \"relative overflow-hidden\", className)}\n      {...props}\n    >\n      {children}\n      {sheet ? <Sheet /> : null}\n    </motion.div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "current"
+  ],
+  "type": "registry:ui"
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "footer",
+  "title": "Footer",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "The page footer on the grid: brand and live status, link columns and a mono line along the bottom.",
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/beacon",
+    "@orza/quicksilver"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/components/blocks/footer.tsx",
+      "content": "import type { ReactNode } from \"react\"\n\nimport { Beacon } from \"@/registry/orza/ui/beacon\"\nimport { Quicksilver } from \"@/registry/orza/ui/quicksilver\"\n\nexport type FooterColumn = { title: string; links: { label: string; href: string }[] }\n\nconst sample: FooterColumn[] = [\n  {\n    title: \"Product\",\n    links: [\n      { label: \"Components\", href: \"#\" },\n      { label: \"Blocks\", href: \"#\" },\n      { label: \"Changelog\", href: \"#\" },\n    ],\n  },\n  {\n    title: \"Docs\",\n    links: [\n      { label: \"Installation\", href: \"#\" },\n      { label: \"Theming\", href: \"#\" },\n      { label: \"For agents\", href: \"#\" },\n    ],\n  },\n  {\n    title: \"Elsewhere\",\n    links: [\n      { label: \"GitHub\", href: \"#\" },\n      { label: \"Rwaft\", href: \"#\" },\n    ],\n  },\n]\n\nconst linkClass =\n  \"rounded-sm text-body-sm text-secondary decoration-sail decoration-2 underline-offset-4 transition-colors duration-150 ease-standard hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\"\n\n/**\n * The page footer: brand and status on the left, link columns on the right,\n * and a small line along the bottom.\n */\nexport function Footer({\n  brand = \"orza\",\n  tagline = \"Components that move with intent and stay on course.\",\n  status = \"All systems normal\",\n  columns = sample,\n  note = \"MIT licensed\",\n}: {\n  brand?: ReactNode\n  tagline?: ReactNode\n  /** The Beacon's text. Pass null to leave the status out. */\n  status?: string | null\n  columns?: FooterColumn[]\n  note?: ReactNode\n}) {\n  return (\n    <footer data-slot=\"footer\">\n      <div aria-hidden className=\"relative h-0.5\">\n        <Quicksilver heat={0.3} size={90} flow={0.6} className=\"rounded-none\" />\n      </div>\n      <div className=\"mx-auto grid max-w-page gap-12 px-4 py-16 sm:px-6 md:grid-cols-12\">\n        <div className=\"flex flex-col gap-4 md:col-span-5\">\n          <p className=\"text-headline-sm text-primary\">{brand}</p>\n          <p className=\"max-w-xs text-body-sm text-secondary\">{tagline}</p>\n          {status ? (\n            <Beacon status=\"success\" className=\"mt-2\">\n              {status}\n            </Beacon>\n          ) : null}\n        </div>\n        <nav aria-label=\"Footer\" className=\"grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7\">\n          {columns.map((column) => (\n            <div key={column.title} className=\"flex flex-col gap-3\">\n              <p className=\"text-label-sm text-primary\">{column.title}</p>\n              <ul className=\"flex flex-col gap-2\">\n                {column.links.map((link) => (\n                  <li key={link.label}>\n                    <a href={link.href} className={linkClass}>\n                      {link.label}\n                    </a>\n                  </li>\n                ))}\n              </ul>\n            </div>\n          ))}\n        </nav>\n      </div>\n      <div className=\"mx-auto flex max-w-page flex-col gap-2 px-4 pb-8 sm:flex-row sm:justify-between sm:px-6\">\n        <p className=\"text-body-sm text-tertiary\">{note}</p>\n        <p className=\"text-body-sm text-tertiary\">Built on Rwaft</p>\n      </div>\n    </footer>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "components/blocks/footer.tsx"
+    }
+  ],
+  "categories": [
+    "deck"
+  ],
+  "type": "registry:block"
+}

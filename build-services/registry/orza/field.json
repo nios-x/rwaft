@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "field",
+  "title": "Field",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "Label, help text and error wired to one form control, with a standalone Label on Radix.",
+  "dependencies": [
+    "radix-ui",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/field.tsx",
+      "content": "\"use client\"\n\nimport { CircleAlertIcon } from \"lucide-react\"\nimport { Label as LabelPrimitive, Slot } from \"radix-ui\"\nimport { useId, type ComponentProps, type ReactElement, type ReactNode } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\n/** A form label in label-sm secondary. Clicking it focuses or toggles its control. */\nexport function Label({ className, ...props }: ComponentProps<typeof LabelPrimitive.Root>) {\n  return (\n    <LabelPrimitive.Root\n      data-slot=\"label\"\n      className={cn(\n        \"inline-flex items-center gap-1 text-label-sm text-secondary select-none\",\n        \"peer-disabled:cursor-not-allowed peer-disabled:opacity-40\",\n        className\n      )}\n      {...props}\n    />\n  )\n}\n\n/**\n * One form control with its label, help text and error, wired together:\n * the label points at the control, and the control is described by the help\n * text and the error and marked invalid while there is one. Pass the control\n * as the only child; Field gives it its id.\n *\n * Vertical puts the label above (inputs, textareas). Horizontal puts the\n * control first and the label beside it (checkboxes, switches, radios).\n */\nexport function Field({\n  label,\n  description,\n  error,\n  required = false,\n  orientation = \"vertical\",\n  className,\n  children,\n  ...props\n}: Omit<ComponentProps<\"div\">, \"children\"> & {\n  label: ReactNode\n  /** Help text under the control. */\n  description?: ReactNode\n  /** An error message. While set, the control is aria-invalid and described by it. */\n  error?: ReactNode\n  /** Marks the control required and shows an asterisk after the label. */\n  required?: boolean\n  orientation?: \"vertical\" | \"horizontal\"\n  /** One control: Input, Textarea, Checkbox, Switch, a Select trigger, or your own. */\n  children: ReactElement\n}) {\n  const id = useId()\n  const controlId = `${id}-control`\n  const descriptionId = description ? `${id}-description` : undefined\n  const errorId = error ? `${id}-error` : undefined\n  const horizontal = orientation === \"horizontal\"\n\n  // Slot's types know only HTML attributes, but the control takes required too.\n  const requiredProp = (required ? { required: true } : {}) as Record<string, boolean>\n  const control = (\n    <Slot.Root\n      id={controlId}\n      aria-describedby={[descriptionId, errorId].filter(Boolean).join(\" \") || undefined}\n      aria-invalid={error ? true : undefined}\n      {...requiredProp}\n    >\n      {children}\n    </Slot.Root>\n  )\n\n  return (\n    <div\n      data-slot=\"field\"\n      data-orientation={orientation}\n      data-invalid={error ? \"\" : undefined}\n      className={cn(horizontal ? \"grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1\" : \"flex flex-col gap-1.5\", className)}\n      {...props}\n    >\n      {horizontal ? <div className=\"flex min-h-5 items-center\">{control}</div> : null}\n      <Label htmlFor={controlId} className={cn(horizontal && \"min-h-5 text-label-md text-primary\")}>\n        {label}\n        {required ? (\n          <span aria-hidden className=\"text-tertiary\">\n            *\n          </span>\n        ) : null}\n      </Label>\n      {horizontal ? null : control}\n      {description ? (\n        <p id={descriptionId} data-slot=\"field-description\" className={cn(\"text-body-sm text-tertiary\", horizontal && \"col-start-2\")}>\n          {description}\n        </p>\n      ) : null}\n      {error ? (\n        // Announced when it appears, with a shape as well as a colour.\n        <p\n          id={errorId}\n          role=\"alert\"\n          data-slot=\"field-error\"\n          className={cn(\"flex items-start gap-1.5 text-body-sm text-danger\", horizontal && \"col-start-2\")}\n        >\n          <CircleAlertIcon aria-hidden className=\"mt-0.5 size-3.5 shrink-0\" strokeWidth={2} />\n          {error}\n        </p>\n      ) : null}\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "hull"
+  ],
+  "type": "registry:ui"
+}

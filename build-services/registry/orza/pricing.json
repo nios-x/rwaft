@@ -1,0 +1,32 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "pricing",
+  "title": "Pricing",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "Three plans on Spotlight Cards with a monthly or yearly switch; prices roll with Number Ticker.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/deck-section",
+    "@orza/badge",
+    "@orza/button",
+    "@orza/number-ticker",
+    "@orza/spotlight-card",
+    "@orza/switch"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/components/blocks/pricing.tsx",
+      "content": "\"use client\"\n\nimport { CheckIcon } from \"lucide-react\"\nimport { useId, useState, type ReactNode } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\nimport { Badge } from \"@/registry/orza/ui/badge\"\nimport { Button } from \"@/registry/orza/ui/button\"\nimport { NumberTicker } from \"@/registry/orza/ui/number-ticker\"\nimport { SpotlightCard } from \"@/registry/orza/ui/spotlight-card\"\nimport { Switch } from \"@/registry/orza/ui/switch\"\nimport { DeckHeader, DeckSection } from \"@/registry/orza/components/blocks/deck-section\"\n\nexport type Plan = {\n  name: string\n  description: string\n  /** Price per month, billed monthly and billed yearly. */\n  price: { monthly: number; yearly: number }\n  features: string[]\n  cta: string\n  /** The one plan on an ink card with a metal edge. */\n  featured?: boolean\n}\n\nconst sample: Plan[] = [\n  {\n    name: \"Hobby\",\n    description: \"For side projects and trying things out.\",\n    price: { monthly: 0, yearly: 0 },\n    features: [\"1 project\", \"Preview URL per branch\", \"Community support\"],\n    cta: \"Start free\",\n  },\n  {\n    name: \"Pro\",\n    description: \"For people shipping every day.\",\n    price: { monthly: 20, yearly: 16 },\n    features: [\"Unlimited projects\", \"Custom domains\", \"Build logs kept 30 days\", \"Instant rollback\"],\n    cta: \"Upgrade\",\n    featured: true,\n  },\n  {\n    name: \"Team\",\n    description: \"For teams that share projects.\",\n    price: { monthly: 48, yearly: 40 },\n    features: [\"Everything in Pro\", \"Roles and audit log\", \"Logs kept 90 days\", \"Priority support\"],\n    cta: \"Talk to us\",\n  },\n]\n\n/**\n * Three plans on Spotlight Cards with a monthly or yearly switch. Prices\n * roll with Number Ticker when the switch changes. The featured plan is ink in\n * an edge of liquid metal, and has the page's Flare action.\n */\nexport function Pricing({\n  eyebrow,\n  title = \"Pay for what you ship\",\n  description = \"Start free. Upgrade when the project does.\",\n  plans = sample,\n  currency = \"USD\",\n}: {\n  eyebrow?: ReactNode\n  title?: ReactNode\n  description?: ReactNode\n  plans?: Plan[]\n  currency?: string\n}) {\n  const [yearly, setYearly] = useState(true)\n  const switchId = useId()\n\n  return (\n    <DeckSection>\n      <div className=\"flex flex-col gap-8 md:flex-row md:items-end md:justify-between\">\n        <DeckHeader eyebrow={eyebrow} title={title} description={description} />\n        <div className=\"flex items-center gap-3\">\n          <Switch id={switchId} checked={yearly} onCheckedChange={setYearly} />\n          <label htmlFor={switchId} className=\"text-label-md text-secondary\">\n            Bill yearly\n          </label>\n          <Badge variant=\"outline\">Save 20%</Badge>\n        </div>\n      </div>\n\n      <ul className=\"mt-12 grid gap-4 lg:grid-cols-3\">\n        {plans.map((plan) => (\n          <li key={plan.name} className=\"flex\">\n            <SpotlightCard\n              data-featured={plan.featured ? \"\" : undefined}\n              lit={plan.featured}\n              className={cn(\"flex w-full flex-col gap-6\", plan.featured && \"dark bg-surface-overlay text-primary lg:-my-4 lg:py-10\")}\n            >\n              <div className=\"flex items-center justify-between gap-4\">\n                <h3 className=\"text-title-md text-primary\">{plan.name}</h3>\n                {plan.featured ? <Badge variant=\"flare\">Popular</Badge> : null}\n              </div>\n              <p className=\"-mt-3 text-body-sm text-secondary\">{plan.description}</p>\n              <p className=\"flex items-baseline gap-1\">\n                <span className=\"text-display-lg text-primary\">\n                  <NumberTicker\n                    value={yearly ? plan.price.yearly : plan.price.monthly}\n                    format={{ style: \"currency\", currency, maximumFractionDigits: 0 }}\n                  />\n                </span>\n                <span className=\"text-body-sm text-tertiary\">/ month</span>\n              </p>\n              <ul className=\"flex flex-col gap-3\">\n                {plan.features.map((feature) => (\n                  <li key={feature} className=\"flex items-center gap-2.5 text-body-md text-primary\">\n                    <CheckIcon aria-hidden className=\"size-4 shrink-0 text-sail-text\" strokeWidth={2.5} />\n                    {feature}\n                  </li>\n                ))}\n              </ul>\n              <Button variant={plan.featured ? \"flare\" : \"secondary\"} className=\"mt-auto w-full\">\n                {plan.cta}\n              </Button>\n            </SpotlightCard>\n          </li>\n        ))}\n      </ul>\n    </DeckSection>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "components/blocks/pricing.tsx"
+    }
+  ],
+  "categories": [
+    "deck"
+  ],
+  "type": "registry:block"
+}

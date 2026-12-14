@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "skeleton",
+  "title": "Skeleton",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "Placeholder blocks with a slow opacity pulse that stops with reduced motion.",
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/skeleton.tsx",
+      "content": "import type { ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\n/**\n * A placeholder block in the shape of content that is still loading. It\n * pulses its opacity gently; with reduced motion it holds still. Hidden\n * from screen readers: mark the loading region with aria-busy instead.\n */\nexport function Skeleton({ className, ...props }: ComponentProps<\"div\">) {\n  return (\n    <div\n      aria-hidden\n      data-slot=\"skeleton\"\n      className={cn(\"rounded-md bg-surface-raised motion-safe:animate-skeleton [[data-orza-paused]_&]:[animation-play-state:paused]\", className)}\n      {...props}\n    />\n  )\n}\n\n/** Lines of body text. The last line is shorter, like a real paragraph. */\nexport function SkeletonText({\n  lines = 3,\n  className,\n  ...props\n}: ComponentProps<\"div\"> & { lines?: number }) {\n  return (\n    <div aria-hidden data-slot=\"skeleton-text\" className={cn(\"flex w-full flex-col gap-2\", className)} {...props}>\n      {Array.from({ length: lines }, (_, index) => (\n        <Skeleton key={index} className={cn(\"h-3 rounded-xs\", index === lines - 1 && lines > 1 ? \"w-3/5\" : \"w-full\")} />\n      ))}\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "signal"
+  ],
+  "type": "registry:ui"
+}

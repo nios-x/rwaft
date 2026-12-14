@@ -8,7 +8,9 @@ import { jobLog } from "./joblog.ts"
 import { recordGetComponent, recordListComponents } from "./metrics.ts"
 
 /**
- * Default shadcn/ui components for the page writer, as two tools:
+ * Ready-made components for the page writer, as two tools, from one of two
+ * pinned registries: shadcn/ui (the console's "shadcn" choice) or orza
+ * (lib/orza.ts, the "orza" choice):
  *
  *   list_components()           names and one-line descriptions
  *   get_component({ name, path? })
@@ -20,8 +22,11 @@ import { recordGetComponent, recordListComponents } from "./metrics.ts"
  * copy of the registry in registry/shadcn/ (scripts/sync-shadcn-registry.ts),
  * so nothing is fetched while a site is generated, and they are written as the
  * registry has them: only `@/...` imports are rewritten so they resolve here.
+ * orza's pinned copy is registry/orza/ (scripts/sync-orza-registry.ts); every
+ * difference between the two is in its Registry below.
  *
- * Behind ENABLE_COMPONENT_TOOLS=true. With it off, nothing in this file runs.
+ * Off unless the build asks (the console's choice) or ENABLE_COMPONENT_TOOLS
+ * says so. Off, nothing in this file runs.
  */
 
 export const componentToolsEnabled = () => process.env.ENABLE_COMPONENT_TOOLS === "true"
@@ -29,7 +34,28 @@ export const componentToolsEnabled = () => process.env.ENABLE_COMPONENT_TOOLS ==
 /** A build's own choice (the console's toggle) wins; a request that made none gets ENABLE_COMPONENT_TOOLS. */
 export const resolveComponentTools = (requested: boolean | undefined) => requested ?? componentToolsEnabled()
 
-export const REGISTRY_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "registry", "shadcn")
+/** The console's three-way choice for a new app: no components, shadcn/ui's, or orza's (the whole site, lib/orza.ts). */
+export type ComponentMode = "off" | "shadcn" | "orza"
+export const COMPONENT_MODES: readonly ComponentMode[] = ["off", "shadcn", "orza"]
+export const isComponentMode = (value: unknown): value is ComponentMode => COMPONENT_MODES.includes(value as ComponentMode)
+
+/**
+ * A build's mode: its own choice wins, `true`/`false` being the older boolean
+ * form (shadcn or off). A request that made none gets ENABLE_COMPONENT_TOOLS:
+ * "true" is shadcn, "orza" is orza, anything else off.
+ */
+export function resolveComponentMode(requested: ComponentMode | boolean | undefined): ComponentMode {
+	if (requested === true) return "shadcn"
+	if (requested === false) return "off"
+	if (requested) return requested
+	return process.env.ENABLE_COMPONENT_TOOLS === "orza" ? "orza" : componentToolsEnabled() ? "shadcn" : "off"
+}
+
+const REGISTRY_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "registry")
+export const REGISTRY_DIR = path.join(REGISTRY_ROOT, "shadcn")
+export const ORZA_REGISTRY_DIR = path.join(REGISTRY_ROOT, "orza")
+/** Default home of orza's ui items; its blocks go in blocks/ under it and its libs in src/lib/. */
+export const ORZA_DIR = "src/components/orza"
 /** Default home of every component. Not src/components/ui/: that is the site's own kit (lib/foundation.ts). */
 export const COMPONENT_DIR = "src/components/shadcn"
 export const UTILS_FILE = "src/lib/utils.ts"
@@ -48,13 +74,13 @@ export class ComponentToolError extends Error {}
 
 // ── Registry ────────────────────────────────────────────────────────────────
 
-interface RegistryFile {
+export interface RegistryFile {
 	path: string
 	content: string
 	type: string
 }
 
-interface RegistryItem {
+export interface RegistryItem {
 	name: string
 	type: string
 	dependencies?: string[]
@@ -67,24 +93,56 @@ export interface ComponentSummary {
 	description: string
 }
 
+/** CSS a get_component call set up for its registry, once per project. */
+interface CssOutcome {
+	added: boolean
+	files: string[]
+	tokens: string[]
+}
+
+/** Everything that differs between the shadcn and orza copies. */
+export interface Registry {
+	name: "shadcn" | "orza"
+	/** The pinned copy: <name>.json per item, index.json, npm-versions.json. */
+	dir: string
+	/** Default home of a component, as the path validator's hint shows it. */
+	componentDir: string
+	/** Aliased imports in this registry's source; capture 2 is the imported file's base name. */
+	alias: RegExp
+	/** The item an aliased base name belongs to. */
+	itemFor(base: string): string
+	/** A registryDependencies entry as an item name; null for one with nothing to copy (orza's theme). */
+	dependency(spec: string): string | null
+	/** Where a file goes when neither the model nor an earlier call chose. */
+	defaultTarget(item: RegistryItem, file: RegistryFile, fileName: string): string
+	/** Packages every call makes sure of, beyond what the files import. */
+	basePackages: string[]
+	/** What to re-run when a package has no pinned version. */
+	syncScript: string
+	/** The registry's base CSS, set up once per project. */
+	ensureCss(root: string): Promise<CssOutcome>
+	tools: ChatCompletionTool[]
+}
+
 const jsonCache = new Map<string, Promise<unknown>>()
 
-function readRegistryJson<T>(file: string): Promise<T> {
-	let cached = jsonCache.get(file)
+function readRegistryJson<T>(registry: Registry, file: string): Promise<T> {
+	const key = path.join(registry.dir, file)
+	let cached = jsonCache.get(key)
 	if (!cached) {
-		cached = fs.readFile(path.join(REGISTRY_DIR, file), "utf-8").then((text) => JSON.parse(text) as unknown)
-		cached.catch(() => jsonCache.delete(file))
-		jsonCache.set(file, cached)
+		cached = fs.readFile(key, "utf-8").then((text) => JSON.parse(text) as unknown)
+		cached.catch(() => jsonCache.delete(key))
+		jsonCache.set(key, cached)
 	}
 	return cached as Promise<T>
 }
 
-export const listComponents = () => readRegistryJson<ComponentSummary[]>("index.json")
+export const listComponents = (registry: Registry = SHADCN) => readRegistryJson<ComponentSummary[]>(registry, "index.json")
 
-async function loadItem(name: string): Promise<RegistryItem> {
+export async function loadItem(name: string, registry: Registry = SHADCN): Promise<RegistryItem> {
 	if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new ComponentToolError(`Invalid component name "${name}"`)
 	try {
-		return await readRegistryJson<RegistryItem>(`${name}.json`)
+		return await readRegistryJson<RegistryItem>(registry, `${name}.json`)
 	} catch {
 		throw new ComponentToolError(`The registry has no item "${name}"`)
 	}
@@ -140,7 +198,7 @@ export function closestNames(query: string, names: string[], limit = 5): string[
  * not. Inside src/ because that is what the app's tsconfig covers and where
  * the page writer works; never on a foundation file or in the site's own kit.
  */
-export function validateTargetPath(input: unknown, extension: string): string {
+export function validateTargetPath(input: unknown, extension: string, registry: Registry = SHADCN): string {
 	if (typeof input !== "string" || !input.trim()) throw new ComponentToolError("path must be a non-empty string")
 	const value = input.trim()
 	if (value.includes("\\") || value.includes("\0")) throw new ComponentToolError(`path "${value}" must use forward slashes`)
@@ -153,7 +211,7 @@ export function validateTargetPath(input: unknown, extension: string): string {
 	if (!normalized.endsWith(extension)) throw new ComponentToolError(`This component is a ${extension} file: end the path in ${extension}`)
 	if (!normalized.startsWith("src/")) throw new ComponentToolError(`path "${value}" must be inside src/, e.g. "src/components/Booking/dialog.tsx"`)
 	if (RESERVED.has(normalized) || normalized.startsWith(RESERVED_DIR)) {
-		throw new ComponentToolError(`${normalized} belongs to the site's foundation. Choose another path, or omit path for ${COMPONENT_DIR}/<name>${extension}`)
+		throw new ComponentToolError(`${normalized} belongs to the site's foundation. Choose another path, or omit path for ${registry.componentDir}/<name>${extension}`)
 	}
 	return normalized
 }
@@ -176,16 +234,19 @@ export function relativeSpecifier(fromFile: string, target: string): string {
 /** Aliased imports in registry source: @/registry/<style>/ui/button, @/components/ui/button, @/hooks/use-mobile, @/lib/utils. */
 const ALIAS = /(["'])@\/(?:registry\/[\w-]+\/)?(?:ui|components\/ui|hooks|lib)\/([\w-]+)\1/g
 
+/** Aliased imports in orza's source: @/lib/orza-utils (the utils item), @/registry/orza/ui/button, @/registry/orza/components/blocks/deck-section. */
+const ORZA_ALIAS = /(["'])@\/(?:lib|registry\/orza\/(?:ui|components\/blocks))\/([\w-]+)\1/g
+
 /** Points every aliased import at where that item actually is in this project. Unknown ones are left alone. */
-export function rewriteImports(source: string, fromFile: string, locate: (name: string) => string | undefined): string {
-	return source.replace(ALIAS, (whole, quote: string, name: string) => {
-		const target = locate(name)
+export function rewriteImports(source: string, fromFile: string, locate: (name: string) => string | undefined, registry: Registry = SHADCN): string {
+	return source.replace(registry.alias, (whole, quote: string, base: string) => {
+		const target = locate(registry.itemFor(base))
 		return target ? `${quote}${relativeSpecifier(fromFile, target)}${quote}` : whole
 	})
 }
 
-const aliasedNames = (item: RegistryItem) =>
-	(item.files ?? []).flatMap((file) => [...file.content.matchAll(ALIAS)].map((match) => match[2]!))
+const aliasedNames = (item: RegistryItem, registry: Registry) =>
+	(item.files ?? []).flatMap((file) => [...file.content.matchAll(registry.alias)].map((match) => registry.itemFor(match[2]!)))
 
 /** Runtime exports, read by Bun's parser (type-only exports are not importable values, so they are left out). */
 export function exportedNames(source: string, file: string): string[] {
@@ -327,7 +388,7 @@ const exists = (file: string) => fs.access(file).then(() => true, () => false)
 // ── package.json ────────────────────────────────────────────────────────────
 
 /** Adds the packages the project lacks, at the versions the registry sync pinned. Returns the ones added. */
-async function addPackages(root: string, specs: string[]): Promise<string[]> {
+export async function addPackages(root: string, specs: string[], registry: Registry = SHADCN): Promise<string[]> {
 	const file = path.join(root, "package.json")
 	let pkg: Record<string, any>
 	try {
@@ -336,14 +397,14 @@ async function addPackages(root: string, specs: string[]): Promise<string[]> {
 		jobLog("  get_component: no readable package.json, so its packages were not added", "warn")
 		return []
 	}
-	const versions = await readRegistryJson<Record<string, string>>("npm-versions.json")
+	const versions = await readRegistryJson<Record<string, string>>(registry, "npm-versions.json")
 	const declared = new Set([pkg.dependencies, pkg.devDependencies, pkg.peerDependencies].flatMap((group) => Object.keys(group ?? {})))
 	const added: string[] = []
 	for (const name of new Set(specs.map(packageName))) {
 		if (declared.has(name)) continue
 		const version = versions[name]
 		if (!version) {
-			jobLog(`  get_component: ${name} has no pinned version; re-run scripts/sync-shadcn-registry.ts`, "warn")
+			jobLog(`  get_component: ${name} has no pinned version; re-run ${registry.syncScript}`, "warn")
 			continue
 		}
 		pkg.dependencies = { ...pkg.dependencies, [name]: version }
@@ -439,12 +500,12 @@ export function insertCssBlock(siteCss: string): string {
  * missing tokens. Their own files, pulled in by one marked block in
  * src/index.css; no existing line of that file changes.
  */
-async function ensureBaseCss(root: string): Promise<{ added: boolean; files: string[]; tokens: string[] }> {
+async function ensureBaseCss(root: string): Promise<CssOutcome> {
 	const globalFile = path.join(root, GLOBAL_CSS)
 	const siteCss = await fs.readFile(globalFile, "utf-8").catch(() => null)
 	if (siteCss === null || siteCss.includes(CSS_MARKER)) return { added: false, files: [], tokens: [] }
 
-	const meta = await readRegistryJson<{ tailwindCss: string }>("meta.json")
+	const meta = await readRegistryJson<{ tailwindCss: string }>(SHADCN, "meta.json")
 	const files: string[] = []
 	if (!(await exists(path.join(root, BASE_CSS_FILE)))) {
 		const vendored = await fs.readFile(path.join(REGISTRY_DIR, "tailwind.css"), "utf-8")
@@ -452,7 +513,7 @@ async function ensureBaseCss(root: string): Promise<{ added: boolean; files: str
 		await fs.writeFile(path.join(root, BASE_CSS_FILE), `/* ${meta.tailwindCss} (MIT, shadcn), copied as is by get_component. */\n\n${vendored}`, "utf-8")
 		files.push(BASE_CSS_FILE)
 	}
-	const theme = await readRegistryJson<{ cssVars: Record<"light" | "dark", Record<string, string>> }>("theme-neutral.json")
+	const theme = await readRegistryJson<{ cssVars: Record<"light" | "dark", Record<string, string>> }>(SHADCN, "theme-neutral.json")
 	const mode = await siteMode(root, siteCss)
 	const { css, added } = themeCss(siteCss, mode, theme.cssVars[mode])
 	if (!(await exists(path.join(root, THEME_CSS_FILE)))) {
@@ -484,14 +545,15 @@ export interface GetComponentOutcome {
 }
 
 /** The item and everything it needs, dependencies before the things that import them. */
-async function closure(name: string): Promise<RegistryItem[]> {
+async function closure(name: string, registry: Registry): Promise<RegistryItem[]> {
 	const ordered: RegistryItem[] = []
 	const seen = new Set<string>()
 	const visit = async (current: string) => {
 		if (seen.has(current)) return
 		seen.add(current)
-		const item = await loadItem(current)
-		for (const dependency of new Set([...(item.registryDependencies ?? []), ...aliasedNames(item)])) {
+		const item = await loadItem(current, registry)
+		const declared = (item.registryDependencies ?? []).map(registry.dependency).filter((dependency): dependency is string => dependency !== null)
+		for (const dependency of new Set([...declared, ...aliasedNames(item, registry)])) {
 			if (dependency !== current) await visit(dependency)
 		}
 		ordered.push(item)
@@ -500,26 +562,33 @@ async function closure(name: string): Promise<RegistryItem[]> {
 	return ordered
 }
 
-export async function getComponent(projectDir: string, args: { name?: unknown; path?: unknown }): Promise<GetComponentOutcome> {
+export interface GetComponentOptions {
+	registry?: Registry
+	/** Lets the site's own setup copy an item list_components leaves out (orza's navbar and footer). Never set for the model. */
+	unlisted?: boolean
+}
+
+export async function getComponent(projectDir: string, args: { name?: unknown; path?: unknown }, options: GetComponentOptions = {}): Promise<GetComponentOutcome> {
+	const registry = options.registry ?? SHADCN
 	const root = path.resolve(projectDir)
 	return withLock(root, async () => {
 		const name = typeof args.name === "string" ? args.name.trim().toLowerCase() : ""
 		if (!name) throw new ComponentToolError(`name is required, e.g. "dialog"`)
-		const names = (await listComponents()).map((component) => component.name)
-		if (!names.includes(name)) {
+		const names = (await listComponents(registry)).map((component) => component.name)
+		if (!names.includes(name) && !(options.unlisted && /^[a-z0-9][a-z0-9-]*$/.test(name))) {
 			throw new ComponentToolError(`Unknown component "${name}". Closest: ${closestNames(name, names).join(", ")}. Call list_components for the full list.`)
 		}
 
-		const items = await closure(name)
+		const items = await closure(name, registry)
 		const requested = items[items.length - 1]!
 		const main = requested.files?.[0]
 		if (!main) throw new ComponentToolError(`${name} has no files in the registry`)
 		const wanted = args.path === undefined || args.path === null || args.path === ""
 			? undefined
-			: validateTargetPath(args.path, path.extname(main.path))
+			: validateTargetPath(args.path, path.extname(main.path), registry)
 		const placed = placementsFor(root)
 		// The cn helper the spec asks every project to have, whether or not a component imports it.
-		if (!items.some((item) => item.name === "utils")) items.unshift(await loadItem("utils"))
+		if (!items.some((item) => item.name === "utils")) items.unshift(await loadItem("utils", registry))
 
 		// Where each file goes: the requested path, an earlier copy, or the default.
 		const targets = new Map<RegistryFile, string>()
@@ -530,7 +599,7 @@ export async function getComponent(projectDir: string, args: { name?: unknown; p
 				const fileName = path.posix.basename(file.path)
 				const target = base
 					? (index === 0 ? base : path.posix.join(path.posix.dirname(base), fileName))
-					: item.name === "utils" ? UTILS_FILE : `${COMPONENT_DIR}/${fileName}`
+					: registry.defaultTarget(item, file, fileName)
 				targets.set(file, target)
 				if (index === 0) locations.set(item.name, target)
 			}
@@ -542,7 +611,7 @@ export async function getComponent(projectDir: string, args: { name?: unknown; p
 			for (const file of item.files ?? []) {
 				const target = targets.get(file)!
 				const absolute = insideProject(root, target)
-				const content = rewriteImports(file.content, target, (dependency) => locations.get(dependency))
+				const content = rewriteImports(file.content, target, (dependency) => locations.get(dependency), registry)
 				if (await exists(absolute)) {
 					// A file at a path the model picked that is not a copy of this
 					// component is the model's own: importing it under this name would lie.
@@ -562,9 +631,9 @@ export async function getComponent(projectDir: string, args: { name?: unknown; p
 
 		const packages = await addPackages(root, [
 			...items.flatMap((item) => [...(item.dependencies ?? []), ...(item.files ?? []).flatMap((file) => importedPackages(file.content))]),
-			"tw-animate-css",
-		])
-		const css = await ensureBaseCss(root)
+			...registry.basePackages,
+		], registry)
+		const css = await registry.ensureCss(root)
 
 		const target = locations.get(name)!
 		const source = await fs.readFile(insideProject(root, target), "utf-8")
@@ -630,24 +699,59 @@ export const COMPONENT_TOOLS_PROMPT = `--- COMPONENT TOOLS ---
 
 You have access to \`list_components\` and \`get_component\`. These give you default shadcn/ui components. When you need a standard UI primitive (button, dialog, dropdown, tabs, accordion, input, select, etc.), you may call get_component instead of writing it yourself. The file is added to the project automatically; don't output its code. Import it using the returned import line and style it with className as you normally would. When the page needs a standard UI primitive that get_component offers (dialog, select, tabs, accordion, dropdown, calendar, etc.), use get_component instead of writing it yourself, and style it with className to match the design.`
 
+export const ORZA_TOOL_DEFINITIONS: ChatCompletionTool[] = [
+	{
+		type: "function",
+		function: {
+			name: "list_components",
+			description: "List the orza components get_component can add: [{ name, description }].",
+		},
+	},
+	{
+		type: "function",
+		function: {
+			name: "get_component",
+			description: "Add an orza component, and any component it depends on, to the project. The files are written for you: never output their code. Returns the import line, the exports and the variants.",
+			parameters: {
+				type: "object",
+				properties: {
+					name: { type: "string", description: "Component name from list_components, e.g. \"dialog\"." },
+					path: { type: "string", description: `Optional file path inside src/, e.g. "src/components/Booking/dialog.tsx". Default: ${ORZA_DIR}/<name>.tsx.` },
+				},
+				required: ["name"],
+			},
+		},
+	},
+]
+
 /**
- * The two tools for one project. `onWritten` hears about every file a call
- * wrote, so the page writer can claim them like the files it writes itself.
+ * The orza site's section, appended to the orza page rules (lib/orza.ts).
+ * Stronger than the shadcn one: an orza site is orza throughout, so writing a
+ * piece orza has is a mistake, not a choice.
  */
-export function componentToolSet(projectDir: string, onWritten?: (files: string[]) => void): ToolSet {
+export const ORZA_TOOLS_PROMPT = `--- ORZA COMPONENT TOOLS ---
+
+You have access to \`list_components\` and \`get_component\`. They give you orza's components, and this site is built strictly from orza: when the page needs a piece orza offers (dialog, select, tabs, accordion, dropdown menu, sheet, popover, tooltip, switch, checkbox, radio group, slider, segmented control, table, toast, avatar, progress, alert, empty state, marquee, reveal, number ticker, bento grid, spotlight card, a shader backdrop such as aurora or silk, ...), call get_component for it instead of writing your own. The file is added to the project automatically: never output its code and never change it. Import it with the returned import line and adjust it through its props and className. Blocks (horizon-hero, deck-section, features, pricing) come with sample copy for a different product: always pass this site's own content through their props (title, description, features, plans, eyebrow). Button, Badge, Input, Textarea and Field are already in the project (listed above); get_component for them only returns their import line.`
+
+/**
+ * The two tools for one project, from one registry. `onWritten` hears about
+ * every file a call wrote, so the page writer can claim them like the files
+ * it writes itself.
+ */
+export function componentToolSet(projectDir: string, onWritten?: (files: string[]) => void, registry: Registry = SHADCN): ToolSet {
 	return {
-		definitions: COMPONENT_TOOL_DEFINITIONS,
+		definitions: registry.tools,
 		async run(tool, args) {
 			if (tool === "list_components") {
 				recordListComponents()
-				return JSON.stringify(await listComponents())
+				return JSON.stringify(await listComponents(registry))
 			}
 			if (tool !== "get_component") return JSON.stringify({ error: `Unknown tool ${tool}. The tools are list_components and get_component.` })
 			try {
-				const { result, packages, cssFiles } = await getComponent(projectDir, args)
+				const { result, packages, cssFiles } = await getComponent(projectDir, args, { registry })
 				recordGetComponent(String(args.name).trim().toLowerCase())
 				onWritten?.([...result.written, ...cssFiles.filter((file) => file !== GLOBAL_CSS)])
-				jobLog(`  shadcn ${String(args.name)}: ${result.written.length ? `added ${result.written.join(", ")}` : "already in the project"}${packages.length ? ` · ${packages.join(", ")}` : ""}`)
+				jobLog(`  ${registry.name} ${String(args.name)}: ${result.written.length ? `added ${result.written.join(", ")}` : "already in the project"}${packages.length ? ` · ${packages.join(", ")}` : ""}`)
 				return JSON.stringify(result)
 			} catch (error) {
 				recordGetComponent(undefined)
@@ -656,4 +760,43 @@ export function componentToolSet(projectDir: string, onWritten?: (files: string[
 			}
 		},
 	}
+}
+
+// ── Registries ──────────────────────────────────────────────────────────────
+
+export const SHADCN: Registry = {
+	name: "shadcn",
+	dir: REGISTRY_DIR,
+	componentDir: COMPONENT_DIR,
+	alias: ALIAS,
+	itemFor: (base) => base,
+	dependency: (spec) => spec,
+	defaultTarget: (item, _file, fileName) => (item.name === "utils" ? UTILS_FILE : `${COMPONENT_DIR}/${fileName}`),
+	basePackages: ["tw-animate-css"],
+	syncScript: "scripts/sync-shadcn-registry.ts",
+	ensureCss: ensureBaseCss,
+	tools: COMPONENT_TOOL_DEFINITIONS,
+}
+
+export const ORZA: Registry = {
+	name: "orza",
+	dir: ORZA_REGISTRY_DIR,
+	componentDir: ORZA_DIR,
+	alias: ORZA_ALIAS,
+	// @/lib/orza-utils is the "utils" item; ui items and blocks are named after their file.
+	itemFor: (base) => base.replace(/^orza-/, ""),
+	// Every item lists @orza/theme. The theme is CSS, which the site's own
+	// src/index.css already holds (lib/orza.ts), so it has nothing to copy.
+	dependency: (spec) => {
+		const name = spec.replace(/^@orza\//, "")
+		return name === "theme" ? null : name
+	},
+	defaultTarget: (_item, file, fileName) =>
+		file.type === "registry:lib" ? `src/lib/${fileName}`
+			: file.path.includes("/components/blocks/") ? `${ORZA_DIR}/blocks/${fileName}`
+			: `${ORZA_DIR}/${fileName}`,
+	basePackages: [],
+	syncScript: "scripts/sync-orza-registry.ts",
+	ensureCss: async () => ({ added: false, files: [], tokens: [] }),
+	tools: ORZA_TOOL_DEFINITIONS,
 }

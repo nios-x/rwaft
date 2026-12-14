@@ -1,0 +1,28 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "sonar-button",
+  "title": "Sonar Button",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "Hull's signature piece: a ring ripples out from the exact point you pressed.",
+  "dependencies": [
+    "motion"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/motion",
+    "@orza/button"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/sonar-button.tsx",
+      "content": "\"use client\"\n\nimport { motion } from \"motion/react\"\nimport { useRef, useState, type KeyboardEvent, type PointerEvent } from \"react\"\n\nimport { usePrefersReducedMotion } from \"@/lib/orza-motion\"\nimport { cn } from \"@/lib/orza-utils\"\nimport { Button, type ButtonProps } from \"@/registry/orza/ui/button\"\n\ntype Ping = { id: number; x: number; y: number; radius: number }\n\nexport type SonarButtonProps = Omit<ButtonProps, \"asChild\">\n\n/**\n * Button whose press sends a sonar ring out from the click point. Keyboard\n * presses ping from the centre. With reduced motion there is no ring.\n * Animates transform and opacity only.\n */\nexport function SonarButton({\n  className,\n  children,\n  onPointerDown,\n  onKeyDown,\n  disabled,\n  loading,\n  ...props\n}: SonarButtonProps) {\n  const reduceMotion = usePrefersReducedMotion()\n  const [pings, setPings] = useState<Ping[]>([])\n  const nextId = useRef(0)\n\n  function ping(element: HTMLElement, clientX?: number, clientY?: number) {\n    if (reduceMotion || disabled || loading) return\n    const rect = element.getBoundingClientRect()\n    const x = clientX === undefined ? rect.width / 2 : clientX - rect.left\n    const y = clientY === undefined ? rect.height / 2 : clientY - rect.top\n    // Reach the farthest corner so the ring sweeps the whole button.\n    const radius = Math.hypot(Math.max(x, rect.width - x), Math.max(y, rect.height - y))\n    const id = nextId.current++\n    setPings((current) => [...current.slice(-2), { id, x, y, radius }])\n  }\n\n  function handlePointerDown(event: PointerEvent<HTMLButtonElement>) {\n    onPointerDown?.(event)\n    if (event.button === 0) ping(event.currentTarget, event.clientX, event.clientY)\n  }\n\n  function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>) {\n    onKeyDown?.(event)\n    if ((event.key === \"Enter\" || event.key === \" \") && !event.repeat) ping(event.currentTarget)\n  }\n\n  return (\n    <Button\n      data-slot=\"sonar-button\"\n      className={cn(\"isolate overflow-hidden\", className)}\n      disabled={disabled}\n      loading={loading}\n      onPointerDown={handlePointerDown}\n      onKeyDown={handleKeyDown}\n      {...props}\n    >\n      {/* Two orange rings per press, the second chasing the first. */}\n      {pings.map((p) =>\n        [0, 0.14].map((delay) => (\n          <motion.span\n            key={`${p.id}-${delay}`}\n            aria-hidden\n            className=\"pointer-events-none absolute -z-10 rounded-full border-2 border-sail\"\n            style={{ left: p.x - p.radius, top: p.y - p.radius, width: p.radius * 2, height: p.radius * 2 }}\n            initial={{ scale: 0, opacity: 1 }}\n            animate={{ scale: 1, opacity: 0 }}\n            transition={{ duration: 0.8, delay, ease: [0.16, 1, 0.3, 1] }}\n            onAnimationComplete={delay ? () => setPings((current) => current.filter((item) => item.id !== p.id)) : undefined}\n          />\n        ))\n      )}\n      {children}\n    </Button>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "hull",
+    "signature"
+  ],
+  "type": "registry:ui"
+}

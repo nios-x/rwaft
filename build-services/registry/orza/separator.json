@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "separator",
+  "title": "Separator",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A 1px hairline across or down, with an optional label in the middle.",
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/separator.tsx",
+      "content": "import type { ComponentProps, ReactNode } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\n/**\n * A 1px hairline between groups of content, across or down. With children\n * it carries a short label in the middle, such as \"or\". Decorative by\n * default, so screen readers skip it; set `decorative={false}` when it\n * separates sections that matter on their own.\n */\nexport function Separator({\n  orientation = \"horizontal\",\n  decorative = true,\n  className,\n  children,\n  ...props\n}: Omit<ComponentProps<\"div\">, \"children\"> & {\n  orientation?: \"horizontal\" | \"vertical\"\n  /** Hidden from assistive tech. Turn off to announce it as a separator. */\n  decorative?: boolean\n  /** A short label in the middle of a horizontal rule. */\n  children?: ReactNode\n}) {\n  const semantics = decorative\n    ? { role: \"none\" as const }\n    : { role: \"separator\" as const, \"aria-orientation\": orientation === \"vertical\" ? (\"vertical\" as const) : undefined }\n\n  if (children && orientation === \"horizontal\") {\n    return (\n      <div\n        data-slot=\"separator\"\n        data-orientation={orientation}\n        className={cn(\"flex w-full items-center gap-3 text-label-sm text-tertiary\", className)}\n        {...props}\n      >\n        <span aria-hidden className=\"h-px flex-1 bg-border\" />\n        <span data-slot=\"separator-label\" className=\"shrink-0\">\n          {children}\n        </span>\n        <span aria-hidden className=\"h-px flex-1 bg-border\" />\n      </div>\n    )\n  }\n\n  return (\n    <div\n      data-slot=\"separator\"\n      data-orientation={orientation}\n      {...semantics}\n      className={cn(\"shrink-0 bg-border\", orientation === \"horizontal\" ? \"h-px w-full\" : \"w-px self-stretch\", className)}\n      {...props}\n    />\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "hull"
+  ],
+  "type": "registry:ui"
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "input",
+  "title": "Input",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "36px text field. Surface fill, hairline, raised fill and Flare ring on focus.",
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/input.tsx",
+      "content": "import type { ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\n/**\n * Text input. Surface fill with a hairline; on focus the fill rises and the\n * Flare ring appears. Set aria-invalid for the error state.\n */\nexport function Input({ className, type = \"text\", ...props }: ComponentProps<\"input\">) {\n  return (\n    <input\n      data-slot=\"input\"\n      type={type}\n      className={cn(\n        \"flex h-9 w-full min-w-0 rounded-md bg-surface px-3 text-body-md text-primary\",\n        \"ring-1 ring-border transition-[background-color,box-shadow] duration-150 ease-standard\",\n        \"caret-sail-text placeholder:text-tertiary selection:bg-sail selection:text-on-sail\",\n        \"not-disabled:hover:ring-border-strong\",\n        \"focus-visible:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n        \"disabled:cursor-not-allowed disabled:opacity-40\",\n        \"aria-invalid:ring-danger aria-invalid:not-disabled:hover:ring-danger\",\n        \"read-only:bg-transparent\",\n        \"file:mr-3 file:h-full file:border-0 file:bg-transparent file:text-label-md file:text-primary\",\n        className\n      )}\n      {...props}\n    />\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "hull"
+  ],
+  "type": "registry:ui"
+}

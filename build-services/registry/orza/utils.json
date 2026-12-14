@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "utils",
+  "title": "orza utils",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A cn() that knows orza's token names, so text-label-md and text-secondary merge without dropping each other.",
+  "dependencies": [
+    "cn"
+  ],
+  "files": [
+    {
+      "path": "lib/orza-utils.ts",
+      "content": "import { createCn } from \"cn/config\"\n\n/**\n * Class merging that knows orza's design tokens.\n *\n * Stock `cn` (and tailwind-merge) read unknown `text-*` classes as colours,\n * so `cn(\"text-label-md\", \"text-secondary\")` would drop the type size.\n * Registering the token names keeps size and colour separate.\n *\n * Keep these lists in step with the @theme block in globals.css;\n * `pnpm registry:build` fails if they drift.\n */\nexport const orzaTokens = {\n  text: [\n    \"display-xl\",\n    \"display-lg\",\n    \"display-serif\",\n    \"headline-lg\",\n    \"headline-md\",\n    \"headline-sm\",\n    \"title-md\",\n    \"body-lg\",\n    \"body-md\",\n    \"body-sm\",\n    \"label-md\",\n    \"label-sm\",\n    \"mono-md\",\n    \"eyebrow\",\n  ],\n  shadow: [\"hairline\", \"raised\", \"overlay\", \"soft\", \"glow\"],\n  ease: [\"standard\", \"enter\", \"exit\", \"reveal\"],\n} as const\n\nexport const cn = createCn({\n  extend: {\n    theme: {\n      text: [...orzaTokens.text],\n      shadow: [...orzaTokens.shadow],\n      ease: [...orzaTokens.ease],\n    },\n  },\n})\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}

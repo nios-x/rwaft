@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "checkbox",
+  "title": "Checkbox",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "16px checkbox with checked, unchecked and indeterminate states, built on Radix Checkbox.",
+  "dependencies": [
+    "radix-ui",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/checkbox.tsx",
+      "content": "\"use client\"\n\nimport { CheckIcon, MinusIcon } from \"lucide-react\"\nimport { Checkbox as CheckboxPrimitive } from \"radix-ui\"\nimport type { ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\n/**\n * Checkbox with checked, unchecked and indeterminate states. Space toggles it.\n * Pair it with a <label htmlFor>.\n */\nexport function Checkbox({ className, ...props }: ComponentProps<typeof CheckboxPrimitive.Root>) {\n  return (\n    <CheckboxPrimitive.Root\n      data-slot=\"checkbox\"\n      className={cn(\n        \"peer group/checkbox inline-flex size-4.5 shrink-0 items-center justify-center rounded-xs\",\n        \"bg-surface-overlay ring-1 ring-border-strong\",\n        \"transition-[background-color,box-shadow,color] duration-200 ease-standard\",\n        \"not-disabled:hover:ring-tertiary\",\n        \"data-[state=checked]:bg-sail data-[state=checked]:text-on-sail data-[state=checked]:ring-sail\",\n        \"data-[state=indeterminate]:bg-sail data-[state=indeterminate]:text-on-sail data-[state=indeterminate]:ring-sail\",\n        \"aria-invalid:ring-danger\",\n        \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n        \"disabled:cursor-not-allowed disabled:opacity-40\",\n        className\n      )}\n      {...props}\n    >\n      <CheckboxPrimitive.Indicator\n        data-slot=\"checkbox-indicator\"\n        className=\"flex items-center justify-center motion-safe:data-[state=checked]:animate-fade-in motion-safe:data-[state=indeterminate]:animate-fade-in\"\n      >\n        <CheckIcon aria-hidden className=\"size-3.5 group-data-[state=indeterminate]/checkbox:hidden\" strokeWidth={3} />\n        <MinusIcon aria-hidden className=\"hidden size-3.5 group-data-[state=indeterminate]/checkbox:block\" strokeWidth={3} />\n      </CheckboxPrimitive.Indicator>\n    </CheckboxPrimitive.Root>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "hull"
+  ],
+  "type": "registry:ui"
+}

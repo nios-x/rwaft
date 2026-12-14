@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "accordion",
+  "title": "Accordion",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "Sections that open under their headings, divided by hairlines. Panels fade in; height never animates. Built on Radix Accordion.",
+  "dependencies": [
+    "radix-ui",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/accordion.tsx",
+      "content": "\"use client\"\n\nimport { ChevronDownIcon } from \"lucide-react\"\nimport { Accordion as AccordionPrimitive } from \"radix-ui\"\nimport type { ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\n/**\n * Sections that open and close under their headings, divided by hairlines.\n * type=\"single\" keeps one open at a time (add `collapsible` to allow none);\n * type=\"multiple\" lets any number open. The panel fades in rather than\n * growing, since orza never animates height; with reduced motion it simply\n * appears.\n */\nexport function Accordion({ className, ...props }: ComponentProps<typeof AccordionPrimitive.Root>) {\n  return (\n    <AccordionPrimitive.Root\n      data-slot=\"accordion\"\n      className={cn(\"w-full shadow-[inset_0_1px_0_var(--border)]\", className)}\n      {...props}\n    />\n  )\n}\n\nexport function AccordionItem({ className, ...props }: ComponentProps<typeof AccordionPrimitive.Item>) {\n  return <AccordionPrimitive.Item data-slot=\"accordion-item\" className={cn(\"border-b border-border\", className)} {...props} />\n}\n\n/** The heading row: an <h3> holding the button that opens its panel. */\nexport function AccordionTrigger({ className, children, ...props }: ComponentProps<typeof AccordionPrimitive.Trigger>) {\n  return (\n    <AccordionPrimitive.Header className=\"flex\">\n      <AccordionPrimitive.Trigger\n        data-slot=\"accordion-trigger\"\n        className={cn(\n          \"group/accordion flex min-h-12 flex-1 items-center justify-between gap-4 rounded-sm py-3 text-left text-label-md text-primary\",\n          \"transition-colors duration-150 ease-standard hover:text-primary\",\n          \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n          \"disabled:cursor-not-allowed disabled:opacity-40\",\n          \"[&>svg:not([data-slot=accordion-chevron])]:size-4 [&>svg:not([data-slot=accordion-chevron])]:shrink-0\",\n          className\n        )}\n        {...props}\n      >\n        {children}\n        <ChevronDownIcon\n          aria-hidden\n          data-slot=\"accordion-chevron\"\n          strokeWidth={1.5}\n          className={cn(\n            \"size-4 shrink-0 text-tertiary transition-[rotate,color] duration-200 ease-standard motion-reduce:transition-none\",\n            \"group-hover/accordion:text-secondary group-data-[state=open]/accordion:rotate-180 group-data-[state=open]/accordion:text-sail-text\"\n          )}\n        />\n      </AccordionPrimitive.Trigger>\n    </AccordionPrimitive.Header>\n  )\n}\n\nexport function AccordionContent({ className, children, ...props }: ComponentProps<typeof AccordionPrimitive.Content>) {\n  return (\n    <AccordionPrimitive.Content\n      data-slot=\"accordion-content\"\n      className=\"motion-safe:data-[state=open]:animate-fade-in\"\n      {...props}\n    >\n      <div className={cn(\"max-w-prose pb-4 text-body-md text-secondary\", className)}>{children}</div>\n    </AccordionPrimitive.Content>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "rigging"
+  ],
+  "type": "registry:ui"
+}

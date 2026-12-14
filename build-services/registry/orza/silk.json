@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "silk",
+  "title": "Silk",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A shader backdrop of folded, lacquered silk that twists around the pointer. Colours, scale, folds and speed are props.",
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/gl"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/silk.tsx",
+      "content": "\"use client\"\n\nimport { useRef, type ComponentProps } from \"react\"\n\nimport { useBackdropTarget, useShader } from \"@/lib/orza-gl\"\nimport { cn } from \"@/lib/orza-utils\"\n\n/**\n * Folded silk: a plane bent by four nested cosines, then read through the\n * palette, so the folds never repeat and never tear. The pointer twists the\n * cloth around itself. Recipe from the 21st.dev Shader Builder (\"Silk\").\n */\nconst silk = `\nuniform float u_scale;\nuniform float u_intensity;\nuniform float u_grain;\nuniform float u_twist;\n\nvoid main() {\n  float side = min(u_resolution.x, u_resolution.y);\n  vec2 p = (gl_FragCoord.xy - 0.5 * u_resolution) / side;\n\n  vec2 cursor = (u_pointer - 0.5) * u_resolution / side;\n  vec2 d = p - cursor;\n  float angle = u_hover * u_twist * 2.2 * (1.0 - smoothstep(0.0, 0.46, length(d)));\n  p = cursor + mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * d;\n\n  vec2 q = p * u_scale * 1.6;\n  float amp = 0.25 + u_intensity * 0.85;\n  for (float i = 1.0; i < 5.0; i += 1.0) {\n    q.x += amp / i * cos(i * 2.4 * q.y + u_time * 0.69 + 1.0);\n    q.y += amp / i * cos(i * 1.7 * q.x + u_time * 0.52);\n  }\n\n  vec3 col = palette(0.5 + 0.5 * sin(q.x + q.y));\n  col += grain(gl_FragCoord.xy) * u_grain;\n  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);\n}\n`\n\nconst silkColors = [\"--silk-1\", \"--silk-2\", \"--silk-3\", \"--silk-4\"]\n\n/**\n * Current's shader backdrop of folded, lacquered silk. Place it inside a\n * `relative isolate` container; it fills it and sits behind the content.\n * Decorative only (aria-hidden). It pauses off screen; with reduced motion it\n * is one still frame, and without WebGL a still gradient.\n */\nexport function Silk({\n  colors = silkColors,\n  scale = 1.5,\n  intensity = 0.55,\n  speed = 1,\n  grain = 0.042,\n  twist = 0.65,\n  className,\n  ...props\n}: ComponentProps<\"div\"> & {\n  /** Two to six colours, shadow to highlight: CSS colours or token names. */\n  colors?: readonly string[]\n  /** Zoom. Higher shows more, smaller folds. */\n  scale?: number\n  /** How deep the folds are, 0 to 1. */\n  intensity?: number\n  /** Multiplies time. Changes ease in; 0 holds it still. */\n  speed?: number\n  /** Film grain, 0 to 1. */\n  grain?: number\n  /** How far the pointer twists the cloth, 0 to 1. */\n  twist?: number\n}) {\n  const canvasRef = useRef<HTMLCanvasElement>(null)\n  const wrapRef = useRef<HTMLDivElement>(null)\n  const hoverTarget = useBackdropTarget(wrapRef)\n  const running = useShader(canvasRef, silk, {\n    colors,\n    speed,\n    hoverTarget,\n    uniforms: { u_scale: scale, u_intensity: intensity, u_grain: grain, u_twist: twist },\n  })\n\n  return (\n    <div\n      ref={wrapRef}\n      aria-hidden\n      data-slot=\"silk\"\n      data-running={running ? \"\" : undefined}\n      className={cn(\"group/silk pointer-events-none absolute inset-0 -z-10 overflow-hidden\", className)}\n      {...props}\n    >\n      {/* Still cloth, for no WebGL. */}\n      <div className=\"absolute inset-0 bg-[linear-gradient(115deg,var(--silk-1)_18%,var(--silk-2)_38%,var(--silk-3)_52%,var(--silk-4)_62%,var(--silk-2)_80%,var(--silk-1))]\" />\n      <canvas\n        ref={canvasRef}\n        className=\"absolute inset-0 size-full opacity-0 transition-opacity duration-700 group-data-running/silk:opacity-100\"\n      />\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "current"
+  ],
+  "type": "registry:ui"
+}

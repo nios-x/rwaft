@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "slider",
+  "title": "Slider",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A value on a track: pointer, arrow keys, Page Up and Down, Home and End, with an optional label and value.",
+  "dependencies": [
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/quicksilver"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/slider.tsx",
+      "content": "\"use client\"\n\nimport { Slider as SliderPrimitive } from \"radix-ui\"\nimport { useId, useState, type ComponentProps, type ReactNode } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\nimport { Quicksilver } from \"@/registry/orza/ui/quicksilver\"\n\n/**\n * A value on a track. Drag it, or use the arrow keys (Page Up and Page Down\n * take bigger steps, Home and End jump to the ends). Pass two values for a\n * range. With a label, the current value sits at the end of the label row.\n */\nexport function Slider({\n  label,\n  format = String,\n  value: valueProp,\n  defaultValue = [0],\n  onValueChange,\n  className,\n  \"aria-label\": ariaLabel,\n  thumbLabels,\n  ...props\n}: Omit<ComponentProps<typeof SliderPrimitive.Root>, \"asChild\" | \"children\"> & {\n  /** Visible label above the track. Without one, pass aria-label. */\n  label?: ReactNode\n  /** Turns the number into the text people see and screen readers hear, such as 0.5 into \"50%\". */\n  format?: (value: number) => string\n  /**\n   * What each thumb of a range is, added to its label so a screen reader can\n   * tell them apart. Defaults to \"minimum\" and \"maximum\" for two thumbs.\n   */\n  thumbLabels?: string[]\n}) {\n  const id = useId()\n  const [uncontrolled, setUncontrolled] = useState(defaultValue)\n  const value = valueProp ?? uncontrolled\n  const range = value.length > 1\n  const thumbLabel = (index: number) =>\n    thumbLabels?.[index] ?? (value.length === 2 ? [\"minimum\", \"maximum\"][index] : `value ${index + 1}`)\n\n  const track = (\n    <SliderPrimitive.Root\n      data-slot=\"slider\"\n      value={value}\n      onValueChange={(next) => {\n        setUncontrolled(next)\n        onValueChange?.(next)\n      }}\n      className={cn(\n        \"group/slider relative flex h-5 w-full touch-none items-center select-none\",\n        \"data-disabled:cursor-not-allowed data-disabled:opacity-40\",\n        !label && className\n      )}\n      {...props}\n    >\n      <SliderPrimitive.Track data-slot=\"slider-track\" className=\"relative h-1.5 w-full grow overflow-hidden rounded-full bg-border-strong\">\n        <SliderPrimitive.Range data-slot=\"slider-range\" className=\"absolute h-full\">\n          <Quicksilver heat={0.8} size={56} hover=\"[data-slot=slider]\" className=\"rounded-none\" />\n        </SliderPrimitive.Range>\n      </SliderPrimitive.Track>\n      {value.map((current, index) => (\n        <SliderPrimitive.Thumb\n          key={index}\n          data-slot=\"slider-thumb\"\n          // One thumb takes the slider's name. Each thumb of a range adds what it is,\n          // such as \"Price, minimum\", so the two are not announced alike.\n          aria-label={label ? undefined : range && ariaLabel ? `${ariaLabel}, ${thumbLabel(index)}` : ariaLabel}\n          aria-labelledby={label ? (range ? `${id} ${id}-thumb-${index}` : id) : undefined}\n          aria-valuetext={format(current)}\n          className={cn(\n            \"block size-4.5 rounded-full bg-surface-overlay shadow-[inset_0_0_0_2px_var(--primary),0_1px_3px_var(--shadow-deep)]\",\n            \"transition-[scale,box-shadow] duration-150 ease-standard motion-safe:not-data-disabled:active:scale-95\",\n            \"not-data-disabled:hover:shadow-[inset_0_0_0_2px_var(--primary),0_0_0_5px_var(--sail-muted)]\",\n            \"focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-flare\",\n            // A 24px target around the 16px thumb.\n            \"after:absolute after:-inset-1 after:rounded-full\"\n          )}\n        />\n      ))}\n    </SliderPrimitive.Root>\n  )\n\n  if (!label) return track\n\n  return (\n    <div data-slot=\"slider-field\" className={cn(\"flex w-full flex-col gap-1.5\", className)}>\n      <div className=\"flex items-baseline justify-between gap-4\">\n        <span id={id} className=\"text-label-sm text-secondary\">\n          {label}\n        </span>\n        <span aria-hidden className=\"font-mono text-mono-md text-primary tabular-nums\">\n          {value.map(format).join(\" – \")}\n        </span>\n      </div>\n      {/* Read only through each range thumb's aria-labelledby. */}\n      {range\n        ? value.map((_, index) => (\n            <span key={index} id={`${id}-thumb-${index}`} hidden>\n              {thumbLabel(index)}\n            </span>\n          ))\n        : null}\n      {track}\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "hull"
+  ],
+  "type": "registry:ui"
+}

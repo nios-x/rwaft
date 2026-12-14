@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "popover",
+  "title": "Popover",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A small panel of controls next to its trigger, on the overlay surface. Built on Radix Popover.",
+  "dependencies": [
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/popover.tsx",
+      "content": "\"use client\"\n\nimport { Popover as PopoverPrimitive } from \"radix-ui\"\nimport type { ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\nexport function Popover(props: ComponentProps<typeof PopoverPrimitive.Root>) {\n  return <PopoverPrimitive.Root data-slot=\"popover\" {...props} />\n}\n\nexport function PopoverTrigger(props: ComponentProps<typeof PopoverPrimitive.Trigger>) {\n  return <PopoverPrimitive.Trigger data-slot=\"popover-trigger\" {...props} />\n}\n\n/** Positions the panel against something other than the trigger. */\nexport function PopoverAnchor(props: ComponentProps<typeof PopoverPrimitive.Anchor>) {\n  return <PopoverPrimitive.Anchor data-slot=\"popover-anchor\" {...props} />\n}\n\nexport function PopoverClose(props: ComponentProps<typeof PopoverPrimitive.Close>) {\n  return <PopoverPrimitive.Close data-slot=\"popover-close\" {...props} />\n}\n\n/**\n * A small panel of controls next to its trigger, on the overlay surface. It\n * takes focus when it opens; Escape or a click outside closes it and gives\n * focus back to the trigger. For a label on hover use Tooltip, and for a list\n * of actions use Dropdown Menu.\n */\nexport function PopoverContent({\n  className,\n  align = \"center\",\n  sideOffset = 6,\n  ...props\n}: ComponentProps<typeof PopoverPrimitive.Content>) {\n  return (\n    <PopoverPrimitive.Portal>\n      <PopoverPrimitive.Content\n        data-slot=\"popover-content\"\n        align={align}\n        sideOffset={sideOffset}\n        className={cn(\n          \"z-50 w-72 rounded-lg bg-surface-overlay p-4 text-primary shadow-overlay outline-none\",\n          \"origin-(--radix-popover-content-transform-origin)\",\n          \"motion-safe:data-[state=open]:animate-enter motion-safe:data-[state=closed]:animate-exit\",\n          \"motion-reduce:data-[state=open]:animate-fade-in motion-reduce:data-[state=closed]:animate-fade-out\",\n          className\n        )}\n        {...props}\n      />\n    </PopoverPrimitive.Portal>\n  )\n}\n\n/** A title line at the top of a popover. */\nexport function PopoverTitle({ className, ...props }: ComponentProps<\"p\">) {\n  return <p data-slot=\"popover-title\" className={cn(\"text-label-md text-primary\", className)} {...props} />\n}\n\nexport function PopoverDescription({ className, ...props }: ComponentProps<\"p\">) {\n  return <p data-slot=\"popover-description\" className={cn(\"text-body-sm text-secondary\", className)} {...props} />\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "rigging"
+  ],
+  "type": "registry:ui"
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "cta",
+  "title": "CTA",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "The closing call to action: a headline, the install command with a copy button and a Sonar Button.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/deck-section",
+    "@orza/button",
+    "@orza/sonar-button",
+    "@orza/quicksilver"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/components/blocks/cta.tsx",
+      "content": "\"use client\"\n\nimport { CheckIcon, CopyIcon } from \"lucide-react\"\nimport { useEffect, useState, type ReactNode } from \"react\"\n\nimport { Button, buttonVariants } from \"@/registry/orza/ui/button\"\nimport { SonarButton } from \"@/registry/orza/ui/sonar-button\"\nimport { DeckSection } from \"@/registry/orza/components/blocks/deck-section\"\nimport { Quicksilver } from \"@/registry/orza/ui/quicksilver\"\n\n/** The install command with a copy button that shows a check for 1.5s. */\nfunction InstallLine({ command }: { command: string }) {\n  const [copied, setCopied] = useState(false)\n\n  useEffect(() => {\n    if (!copied) return\n    const timer = window.setTimeout(() => setCopied(false), 1500)\n    return () => window.clearTimeout(timer)\n  }, [copied])\n\n  return (\n    <div className=\"flex w-full max-w-lg items-center gap-2 relative rounded-lg bg-surface-overlay py-2.5 pr-2.5 pl-4.5\">\n      <Quicksilver ring={2} heat={0.3} />\n      <span aria-hidden className=\"font-mono text-mono-md text-sail\">\n        $\n      </span>\n      <code className=\"min-w-0 flex-1 overflow-x-auto text-left font-mono text-mono-md whitespace-nowrap text-primary\">\n        {command}\n      </code>\n      <Button\n        variant=\"ghost\"\n        size=\"icon-sm\"\n        aria-label={copied ? \"Copied\" : \"Copy install command\"}\n        onClick={() => {\n          void navigator.clipboard?.writeText(command)\n          setCopied(true)\n        }}\n      >\n        {copied ? <CheckIcon aria-hidden strokeWidth={1.5} /> : <CopyIcon aria-hidden strokeWidth={1.5} />}\n      </Button>\n    </div>\n  )\n}\n\n/**\n * The closing call to action on an ink band: a headline, the install command in\n * an edge of liquid metal, and the page's main action. By default that is a\n * Flare Sonar Button with a ghost link beside it; pass `actions` to use your own\n * (keep one Flare action).\n */\nexport function CTA({\n  eyebrow,\n  title = \"Ship it calmly\",\n  description = \"Add one component or a whole landing page. It lands in your repo as code you own.\",\n  command = \"npx shadcn@latest add @orza/button\",\n  actions = (\n    <>\n      <SonarButton variant=\"flare\" size=\"lg\">\n        Start building\n      </SonarButton>\n      {/* A styled link, not asChild: the shadcn CLI rewrites asChild in Base UI projects. */}\n      <a href=\"#\" className={buttonVariants({ variant: \"ghost\", size: \"lg\" })}>\n        Read the docs\n      </a>\n    </>\n  ),\n}: {\n  eyebrow?: ReactNode\n  title?: ReactNode\n  description?: ReactNode\n  command?: string\n  /** The buttons under the install line. */\n  actions?: ReactNode\n}) {\n  return (\n    <div className=\"dark bg-background text-primary\">\n    <DeckSection className=\"flex flex-col items-center gap-6 text-center\">\n      {eyebrow ? <p className=\"text-label-md text-sail-text\">{eyebrow}</p> : null}\n      <h2 className=\"max-w-3xl font-display text-headline-lg text-primary sm:text-display-lg\">{title}</h2>\n      <p className=\"max-w-[60ch] text-body-lg text-secondary\">{description}</p>\n      <InstallLine command={command} />\n      <div className=\"mt-2 flex flex-wrap items-center justify-center gap-3\">{actions}</div>\n    </DeckSection>\n    </div>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "components/blocks/cta.tsx"
+    }
+  ],
+  "categories": [
+    "deck"
+  ],
+  "type": "registry:block"
+}
