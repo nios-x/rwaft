@@ -1,0 +1,280 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "theme",
+  "title": "orza theme",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "orza design tokens from DESIGN.md: colours, type scale, radius, elevation and motion curves. Dark by default; add the `light` class for the light theme.",
+  "cssVars": {
+    "theme": {
+      "color-background": "var(--background)",
+      "color-surface": "var(--surface)",
+      "color-surface-raised": "var(--surface-raised)",
+      "color-surface-overlay": "var(--surface-overlay)",
+      "color-border": "var(--border)",
+      "color-border-strong": "var(--border-strong)",
+      "color-primary": "var(--primary)",
+      "color-primary-hover": "var(--primary-hover)",
+      "color-on-primary": "var(--on-primary)",
+      "color-secondary": "var(--secondary)",
+      "color-tertiary": "var(--tertiary)",
+      "color-flare": "var(--flare)",
+      "color-flare-hover": "var(--flare-hover)",
+      "color-flare-muted": "var(--flare-muted)",
+      "color-on-flare": "var(--on-flare)",
+      "color-sail": "var(--sail)",
+      "color-on-sail": "var(--on-sail)",
+      "color-sail-text": "var(--sail-text)",
+      "color-sail-muted": "var(--sail-muted)",
+      "color-sail-inverse": "var(--sail-inverse)",
+      "color-info": "var(--info)",
+      "color-success": "var(--success)",
+      "color-warning": "var(--warning)",
+      "color-danger": "var(--danger)",
+      "font-sans": "var(--font-geist-sans, \"Geist\"), Inter, system-ui, sans-serif",
+      "font-display": "var(--font-geist-sans, \"Geist\"), Inter, system-ui, sans-serif",
+      "font-mono": "var(--font-geist-mono, \"Geist Mono\"), ui-monospace, monospace",
+      "font-serif": "var(--font-instrument-serif, \"Instrument Serif\"), Georgia, serif",
+      "text-display-xl": "76px",
+      "text-display-xl--line-height": "76px",
+      "text-display-xl--letter-spacing": "-3.04px",
+      "text-display-xl--font-weight": "560",
+      "text-display-lg": "52px",
+      "text-display-lg--line-height": "56px",
+      "text-display-lg--letter-spacing": "-1.95px",
+      "text-display-lg--font-weight": "560",
+      "text-display-serif": "72px",
+      "text-display-serif--line-height": "72px",
+      "text-display-serif--letter-spacing": "-1.44px",
+      "text-display-serif--font-weight": "400",
+      "text-headline-lg": "38px",
+      "text-headline-lg--line-height": "44px",
+      "text-headline-lg--letter-spacing": "-1.3px",
+      "text-headline-lg--font-weight": "570",
+      "text-headline-md": "28px",
+      "text-headline-md--line-height": "34px",
+      "text-headline-md--letter-spacing": "-0.84px",
+      "text-headline-md--font-weight": "580",
+      "text-headline-sm": "22px",
+      "text-headline-sm--line-height": "28px",
+      "text-headline-sm--letter-spacing": "-0.5px",
+      "text-headline-sm--font-weight": "580",
+      "text-title-md": "17px",
+      "text-title-md--line-height": "26px",
+      "text-title-md--letter-spacing": "-0.26px",
+      "text-title-md--font-weight": "550",
+      "text-body-lg": "16px",
+      "text-body-lg--line-height": "26px",
+      "text-body-md": "14px",
+      "text-body-md--line-height": "22px",
+      "text-body-sm": "13px",
+      "text-body-sm--line-height": "20px",
+      "text-label-md": "14px",
+      "text-label-md--line-height": "20px",
+      "text-label-md--font-weight": "500",
+      "text-label-sm": "12px",
+      "text-label-sm--line-height": "16px",
+      "text-label-sm--font-weight": "500",
+      "text-mono-md": "13px",
+      "text-mono-md--line-height": "20px",
+      "text-eyebrow": "11px",
+      "text-eyebrow--line-height": "16px",
+      "text-eyebrow--letter-spacing": "0.88px",
+      "text-eyebrow--font-weight": "500",
+      "radius-xs": "4px",
+      "radius-sm": "6px",
+      "radius-md": "10px",
+      "radius-lg": "14px",
+      "radius-xl": "20px",
+      "shadow-hairline": "0 0 0 1px var(--border)",
+      "shadow-raised": "inset 0 1px 0 var(--highlight), 0 0 0 1px var(--border-strong), 0 8px 24px -8px var(--shadow-ambient)",
+      "shadow-overlay": "inset 0 1px 0 var(--highlight), 0 0 0 1px var(--border-strong), 0 24px 64px -16px var(--shadow-deep)",
+      "shadow-soft": "0 1px 2px var(--shadow-ambient), 0 12px 32px -12px var(--shadow-ambient)",
+      "shadow-glow": "0 0 0 4px var(--sail-muted)",
+      "ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+      "ease-enter": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "ease-exit": "cubic-bezier(0.4, 0, 1, 1)",
+      "ease-reveal": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "animate-enter": "orza-enter 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+      "animate-exit": "orza-exit 160ms cubic-bezier(0.4, 0, 1, 1) forwards",
+      "animate-fade-in": "orza-fade-in 150ms ease-out",
+      "animate-fade-out": "orza-fade-out 150ms ease-in forwards",
+      "animate-beacon": "orza-beacon 1.6s cubic-bezier(0, 0, 0.2, 1) infinite",
+      "animate-progress": "orza-progress 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite",
+      "animate-skeleton": "orza-skeleton 2s ease-in-out infinite",
+      "animate-marquee": "orza-marquee var(--marquee-duration, 40s) linear infinite",
+      "animate-rise": "orza-rise 1.8s cubic-bezier(0.16, 1, 0.3, 1) both",
+      "animate-sail-in": "orza-sail-in 2.6s cubic-bezier(0.16, 1, 0.3, 1) both",
+      "animate-cursor": "orza-cursor 1.1s steps(1) infinite",
+      "animate-fuse": "orza-fuse 5s linear forwards",
+      "animate-swipe-out": "orza-swipe-out 160ms cubic-bezier(0.4, 0, 1, 1) forwards",
+      "animate-sheet-in": "orza-sheet-in 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+      "animate-sheet-out": "orza-sheet-out 160ms cubic-bezier(0.4, 0, 1, 1) forwards",
+      "container-page": "1200px"
+    }
+  },
+  "css": {
+    ":root": {
+      "--background": "#ffffff",
+      "--surface": "#fafafa",
+      "--surface-raised": "#f4f4f5",
+      "--surface-overlay": "#ffffff",
+      "--border": "#e7e7ea",
+      "--border-strong": "#d4d4d8",
+      "--primary": "#09090b",
+      "--primary-hover": "#27272a",
+      "--on-primary": "#fafafa",
+      "--secondary": "#52525b",
+      "--tertiary": "#6b6b74",
+      "--flare": "#09090b",
+      "--flare-hover": "#27272a",
+      "--flare-muted": "rgb(9 9 11 / 0.06)",
+      "--on-flare": "#fafafa",
+      "--info": "#0063d1",
+      "--success": "#007339",
+      "--warning": "#a35200",
+      "--danger": "#bf1029",
+      "--highlight": "rgb(255 255 255 / 0.9)",
+      "--silk-1": "#140a00",
+      "--silk-2": "#ff6d00",
+      "--silk-3": "#ffc300",
+      "--silk-4": "#fff1b8",
+      "--aurora-1": "#020604",
+      "--aurora-2": "#0b7a24",
+      "--aurora-3": "#00a6ff",
+      "--aurora-4": "#c8f6ff",
+      "--sail": "#ff5417",
+      "--on-sail": "#0e0a08",
+      "--sail-text": "#d03c00",
+      "--sail-muted": "rgb(255 84 23 / 0.12)",
+      "--sail-inverse": "#ff5417",
+      "--shadow-ambient": "rgb(9 9 11 / 0.08)",
+      "--shadow-deep": "rgb(9 9 11 / 0.14)",
+      "--duration-hover": "150ms",
+      "--duration-press": "100ms",
+      "--duration-state-change": "200ms",
+      "--duration-enter": "240ms",
+      "--duration-exit": "160ms",
+      "--duration-reveal": "700ms",
+      "--duration-marquee": "40000ms",
+      "color-scheme": "light"
+    },
+    ".dark": {
+      "--background": "#050505",
+      "--surface": "#0a0a0b",
+      "--surface-raised": "#111113",
+      "--surface-overlay": "#18181b",
+      "--border": "#1f1f23",
+      "--border-strong": "#2e2e33",
+      "--primary": "#ededed",
+      "--primary-hover": "#ffffff",
+      "--on-primary": "#050505",
+      "--secondary": "#a1a1aa",
+      "--tertiary": "#8a8a93",
+      "--flare": "#ededed",
+      "--flare-hover": "#ffffff",
+      "--flare-muted": "rgb(237 237 237 / 0.08)",
+      "--on-flare": "#050505",
+      "--sail-text": "#ff7a45",
+      "--sail-muted": "rgb(255 84 23 / 0.2)",
+      "--sail-inverse": "#c53800",
+      "--info": "#3b9eff",
+      "--success": "#2bd67b",
+      "--warning": "#ffb224",
+      "--danger": "#ff4d5e",
+      "--highlight": "rgb(255 255 255 / 0.06)",
+      "--shadow-ambient": "rgb(0 0 0 / 0.6)",
+      "--shadow-deep": "rgb(0 0 0 / 0.7)",
+      "color-scheme": "dark"
+    },
+    "@keyframes orza-enter": {
+      "from": {
+        "opacity": "0",
+        "transform": "scale(0.96)"
+      }
+    },
+    "@keyframes orza-exit": {
+      "to": {
+        "opacity": "0",
+        "transform": "scale(0.96)"
+      }
+    },
+    "@keyframes orza-fade-in": {
+      "from": {
+        "opacity": "0"
+      }
+    },
+    "@keyframes orza-fade-out": {
+      "to": {
+        "opacity": "0"
+      }
+    },
+    "@keyframes orza-beacon": {
+      "0%": {
+        "opacity": "0.6",
+        "transform": "scale(1)"
+      },
+      "80%,\n  100%": {
+        "opacity": "0",
+        "transform": "scale(2.75)"
+      }
+    },
+    "@keyframes orza-progress": {
+      "from": {
+        "transform": "translateX(-100%)"
+      },
+      "to": {
+        "transform": "translateX(250%)"
+      }
+    },
+    "@keyframes orza-skeleton": {
+      "50%": {
+        "opacity": "0.5"
+      }
+    },
+    "@keyframes orza-marquee": {
+      "to": {
+        "transform": "translateX(calc(-100% - var(--marquee-gap, 2rem)))"
+      }
+    },
+    "@keyframes orza-rise": {
+      "from": {
+        "transform": "translateY(45%)"
+      }
+    },
+    "@keyframes orza-sail-in": {
+      "from": {
+        "transform": "translateX(-30vw)"
+      }
+    },
+    "@keyframes orza-cursor": {
+      "50%": {
+        "opacity": "0"
+      }
+    },
+    "@keyframes orza-fuse": {
+      "to": {
+        "transform": "scaleX(0)"
+      }
+    },
+    "@keyframes orza-swipe-out": {
+      "from": {
+        "transform": "translateX(var(--radix-toast-swipe-end-x, 0))"
+      },
+      "to": {
+        "opacity": "0",
+        "transform": "translateX(calc(100% + 24px))"
+      }
+    },
+    "@keyframes orza-sheet-in": {
+      "from": {
+        "transform": "translate(var(--sheet-x, 0), var(--sheet-y, 0))"
+      }
+    },
+    "@keyframes orza-sheet-out": {
+      "to": {
+        "transform": "translate(var(--sheet-x, 0), var(--sheet-y, 0))"
+      }
+    }
+  },
+  "type": "registry:theme"
+}

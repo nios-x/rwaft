@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "avatar",
+  "title": "Avatar",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A picture or initials in a round chip, and a group that overlaps them with a +N count. Built on Radix Avatar.",
+  "dependencies": [
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/avatar.tsx",
+      "content": "\"use client\"\n\nimport { Avatar as AvatarPrimitive } from \"radix-ui\"\nimport { Children, type ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\nconst sizes = {\n  sm: \"size-6 text-label-sm\",\n  md: \"size-8 text-label-sm\",\n  lg: \"size-10 text-label-md\",\n} as const\n\n/**\n * A person or a team: their picture, or their initials while it loads or if\n * it fails. A round chip with a hairline. Give the image an alt.\n */\nexport function Avatar({\n  size = \"md\",\n  className,\n  ...props\n}: ComponentProps<typeof AvatarPrimitive.Root> & { size?: keyof typeof sizes }) {\n  return (\n    <AvatarPrimitive.Root\n      data-slot=\"avatar\"\n      data-size={size}\n      className={cn(\"relative inline-flex shrink-0 overflow-hidden rounded-full bg-surface-raised shadow-hairline select-none\", sizes[size], className)}\n      {...props}\n    />\n  )\n}\n\nexport function AvatarImage({ className, ...props }: ComponentProps<typeof AvatarPrimitive.Image>) {\n  return <AvatarPrimitive.Image data-slot=\"avatar-image\" className={cn(\"aspect-square size-full object-cover\", className)} {...props} />\n}\n\n/** Initials, shown until the image loads, or for good if there is none. */\nexport function AvatarFallback({ className, ...props }: ComponentProps<typeof AvatarPrimitive.Fallback>) {\n  return (\n    <AvatarPrimitive.Fallback\n      data-slot=\"avatar-fallback\"\n      className={cn(\"flex size-full items-center justify-center text-secondary uppercase\", className)}\n      {...props}\n    />\n  )\n}\n\n/**\n * Avatars that overlap, each cut out of the page with a ring. With `max`, the\n * rest become one \"+3\" chip. Name the group with aria-label.\n */\nexport function AvatarGroup({\n  max,\n  size = \"md\",\n  className,\n  children,\n  ...props\n}: ComponentProps<\"div\"> & {\n  /** How many to show before the rest collapse into a count. */\n  max?: number\n  /** The size of the count chip. Match it to the avatars. */\n  size?: keyof typeof sizes\n}) {\n  const items = Children.toArray(children)\n  const shown = max ? items.slice(0, max) : items\n  const rest = items.length - shown.length\n\n  return (\n    <div\n      role=\"group\"\n      data-slot=\"avatar-group\"\n      className={cn(\"flex items-center -space-x-2 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background\", className)}\n      {...props}\n    >\n      {shown}\n      {rest > 0 ? (\n        <span\n          data-slot=\"avatar\"\n          className={cn(\n            \"relative inline-flex shrink-0 items-center justify-center rounded-full bg-surface-raised text-secondary tabular-nums shadow-hairline\",\n            sizes[size]\n          )}\n        >\n          +{rest}\n          <span className=\"sr-only\"> more</span>\n        </span>\n      ) : null}\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "hull"
+  ],
+  "type": "registry:ui"
+}

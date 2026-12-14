@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "switch",
+  "title": "Switch",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "On/off toggle built on Radix Switch. The thumb slides over 200ms.",
+  "dependencies": [
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/quicksilver"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/switch.tsx",
+      "content": "\"use client\"\n\nimport { Switch as SwitchPrimitive } from \"radix-ui\"\nimport type { ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\nimport { Quicksilver } from \"@/registry/orza/ui/quicksilver\"\n\n/**\n * On/off toggle. Space toggles it. The thumb slides over 200ms; with reduced\n * motion it moves without animating.\n */\nexport function Switch({ className, ...props }: ComponentProps<typeof SwitchPrimitive.Root>) {\n  return (\n    <SwitchPrimitive.Root\n      data-slot=\"switch\"\n      className={cn(\n        \"peer group/switch relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5\",\n        \"bg-surface-overlay ring-1 ring-border-strong\",\n        \"transition-[background-color,box-shadow] duration-200 ease-standard\",\n        \"not-disabled:hover:ring-tertiary\",\n        \"data-[state=checked]:ring-transparent\",\n        \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n        \"disabled:cursor-not-allowed disabled:opacity-40\",\n        className\n      )}\n      {...props}\n    >\n      {/* On: the track fills with molten metal. */}\n      <Quicksilver\n        heat={0.75}\n        size={30}\n        className=\"opacity-0 transition-opacity duration-200 group-data-[state=checked]/switch:opacity-100 motion-reduce:transition-none\"\n      />\n      <SwitchPrimitive.Thumb\n        data-slot=\"switch-thumb\"\n        className={cn(\n          \"pointer-events-none relative block size-4 rounded-full bg-secondary shadow-hairline\",\n          \"transition-[translate,background-color] duration-200 ease-standard motion-reduce:transition-none\",\n          \"data-[state=checked]:translate-x-4 data-[state=checked]:bg-background data-[state=checked]:shadow-[inset_0_0_0_2px_var(--primary)]\"\n        )}\n      />\n    </SwitchPrimitive.Root>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "hull"
+  ],
+  "type": "registry:ui"
+}

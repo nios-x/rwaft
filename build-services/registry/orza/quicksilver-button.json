@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "quicksilver-button",
+  "title": "Quicksilver Button",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A ring of flowing liquid chrome around an ink or paper button, drawn by a WebGL shader.",
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/quicksilver"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/quicksilver-button.tsx",
+      "content": "\"use client\"\n\nimport type { ComponentProps, ReactNode } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\nimport { Quicksilver } from \"@/registry/orza/ui/quicksilver\"\n\nconst sizes = {\n  sm: { body: \"h-8 px-3 text-label-sm gap-1.5\", ring: \"rounded-[12px]\", inner: \"rounded-[9px]\" },\n  md: { body: \"h-10 px-4 text-label-md gap-2\", ring: \"rounded-[14px]\", inner: \"rounded-[11px]\" },\n  lg: { body: \"h-12 px-5 text-label-md gap-2\", ring: \"rounded-[17px]\", inner: \"rounded-[14px]\" },\n} as const\n\ntype QuicksilverButtonOwnProps = {\n  size?: keyof typeof sizes\n  /** Ink (dark body) or paper (light body) inside the chrome ring. */\n  tone?: \"ink\" | \"paper\"\n  /** An icon before the label. */\n  icon?: ReactNode\n}\n\n/** A button when it acts. */\ntype AsButton = QuicksilverButtonOwnProps & ComponentProps<\"button\"> & { href?: undefined }\n\n/** A link when it navigates. `disabled` takes it out of the tab order and stops it navigating. */\ntype AsLink = QuicksilverButtonOwnProps & ComponentProps<\"a\"> & { href: string; disabled?: boolean }\n\nexport type QuicksilverButtonProps = AsButton | AsLink\n\n/**\n * Hull's liquid-metal button: a ring of Quicksilver around an ink or paper\n * body. It flows slowly on its own; the pointer, or focus, heats it and it\n * runs faster and more orange. With reduced motion the metal holds still, and\n * without WebGL the ring is plain orange. Pass `href` for a link.\n */\nexport function QuicksilverButton(props: QuicksilverButtonProps) {\n  const { size = \"md\", tone = \"ink\", icon, className, children } = props\n  const s = sizes[size]\n\n  const rootClass = cn(\n    \"group/quicksilver relative isolate inline-flex shrink-0 p-[3px] select-none\",\n    \"shadow-[0_1px_2px_var(--shadow-ambient),0_10px_28px_-10px_var(--shadow-ambient)]\",\n    \"transition-[scale,box-shadow] duration-150 ease-standard\",\n    \"motion-safe:not-disabled:not-aria-disabled:active:scale-[0.98] not-disabled:not-aria-disabled:hover:shadow-glow\",\n    \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n    \"disabled:cursor-not-allowed disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:opacity-40\",\n    s.ring,\n    className\n  )\n\n  const body = (\n    <>\n      <Quicksilver heat={0.22} className=\"-z-10\" />\n      <span\n        className={cn(\n          \"relative inline-flex w-full items-center justify-center whitespace-nowrap\",\n          \"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4\",\n          tone === \"ink\"\n            ? \"bg-primary text-on-primary shadow-[inset_0_1px_0_color-mix(in_oklab,var(--on-primary)_18%,transparent)]\"\n            : \"bg-surface-overlay text-primary shadow-[inset_0_1px_0_var(--highlight)]\",\n          s.body,\n          s.inner\n        )}\n      >\n        {icon}\n        {children}\n      </span>\n    </>\n  )\n\n  if (props.href !== undefined) {\n    // eslint-disable-next-line @typescript-eslint/no-unused-vars\n    const { size: _size, tone: _tone, icon: _icon, className: _className, children: _children, href, disabled, onClick, ...link } = props\n    return (\n      <a\n        data-slot=\"quicksilver-button\"\n        {...link}\n        // A disabled link has no href, so it cannot navigate, and leaves the tab order.\n        href={disabled ? undefined : href}\n        aria-disabled={disabled || undefined}\n        tabIndex={disabled ? -1 : link.tabIndex}\n        onClick={disabled ? (event) => event.preventDefault() : onClick}\n        className={rootClass}\n      >\n        {body}\n      </a>\n    )\n  }\n\n  // eslint-disable-next-line @typescript-eslint/no-unused-vars\n  const { size: _size, tone: _tone, icon: _icon, className: _className, children: _children, href: _href, type = \"button\", ...button } = props\n  return (\n    <button data-slot=\"quicksilver-button\" type={type} {...button} className={rootClass}>\n      {body}\n    </button>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "hull"
+  ],
+  "type": "registry:ui"
+}

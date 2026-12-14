@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "empty-state",
+  "title": "Empty State",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "Icon, title, one line on what to do, and up to two actions, on a dashed hairline.",
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/quicksilver"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/empty-state.tsx",
+      "content": "import type { ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\nimport { Quicksilver } from \"@/registry/orza/ui/quicksilver\"\n\n/**\n * What a list, table or page shows when there is nothing in it yet: an\n * icon, a title that says what is missing, one line on how to fix it, and\n * at most two actions. Dashed hairline by default.\n */\nexport function EmptyState({\n  variant = \"dashed\",\n  className,\n  ...props\n}: ComponentProps<\"div\"> & { variant?: \"dashed\" | \"plain\" }) {\n  return (\n    <div\n      data-slot=\"empty-state\"\n      className={cn(\n        \"flex w-full flex-col items-center justify-center gap-4 rounded-lg px-6 py-12 text-center\",\n        variant === \"dashed\" && \"border border-dashed border-border-strong\",\n        className\n      )}\n      {...props}\n    />\n  )\n}\n\n/** A 48px ink tile in an edge of liquid metal, holding one 24px Lucide icon. */\nexport function EmptyStateIcon({ className, children, ...props }: ComponentProps<\"div\">) {\n  return (\n    <div\n      aria-hidden\n      data-slot=\"empty-state-icon\"\n      className={cn(\n        \"dark relative flex size-12 items-center justify-center rounded-lg bg-background text-sail\",\n        \"[&_svg:not([class*='size-'])]:size-6\",\n        className\n      )}\n      {...props}\n    >\n      <Quicksilver ring={2} heat={0.35} />\n      {children}\n    </div>\n  )\n}\n\nexport function EmptyStateTitle({ className, ...props }: ComponentProps<\"h3\">) {\n  return <h3 data-slot=\"empty-state-title\" className={cn(\"text-title-md text-primary\", className)} {...props} />\n}\n\nexport function EmptyStateDescription({ className, ...props }: ComponentProps<\"p\">) {\n  return (\n    <p\n      data-slot=\"empty-state-description\"\n      className={cn(\"-mt-2 max-w-sm text-body-sm text-secondary\", className)}\n      {...props}\n    />\n  )\n}\n\nexport function EmptyStateActions({ className, ...props }: ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"empty-state-actions\"\n      className={cn(\"flex flex-wrap items-center justify-center gap-2 pt-2\", className)}\n      {...props}\n    />\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "signal"
+  ],
+  "type": "registry:ui"
+}

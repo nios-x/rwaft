@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "spotlight-card",
+  "title": "Spotlight Card",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A card with a soft light that follows the cursor, moved with transform on a float spring.",
+  "dependencies": [
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/quicksilver"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/spotlight-card.tsx",
+      "content": "import { Slot } from \"radix-ui\"\nimport type { ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\nimport { Quicksilver } from \"@/registry/orza/ui/quicksilver\"\n\n/**\n * A card whose edge turns to liquid metal under the pointer: chrome all the way\n * round, and molten orange at the part nearest the cursor. It fades in on hover\n * and on keyboard focus inside the card. `lit` keeps it on, for the one card\n * that matters. With reduced motion the metal holds still and only fades.\n *\n * Use it on gallery tiles and pricing cards, never on forms.\n */\nexport function SpotlightCard({\n  asChild,\n  lit = false,\n  className,\n  children,\n  ...props\n}: ComponentProps<\"div\"> & {\n  asChild?: boolean\n  /** Keep the edge on, not only under the pointer. */\n  lit?: boolean\n}) {\n  const Comp = asChild ? Slot.Root : \"div\"\n\n  return (\n    <Comp\n      data-slot=\"spotlight-card\"\n      className={cn(\n        \"relative overflow-hidden rounded-xl bg-surface-overlay p-6 shadow-hairline\",\n        \"transition-shadow duration-150 ease-standard hover:shadow-raised\",\n        \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n        className\n      )}\n      {...props}\n    >\n      <Slot.Slottable>{children}</Slot.Slottable>\n      <Quicksilver data-slot=\"spotlight\" ring={2} heat={lit ? 0.45 : 0.06} onHover={!lit} />\n    </Comp>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "current"
+  ],
+  "type": "registry:ui"
+}

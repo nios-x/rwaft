@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "alert",
+  "title": "Alert",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A message that stays until its cause is fixed, with a status shape and a status edge so it reads without colour.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/beacon"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/alert.tsx",
+      "content": "\"use client\"\n\nimport { XIcon } from \"lucide-react\"\nimport type { ComponentProps, CSSProperties, ReactNode } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\nimport { Beacon } from \"@/registry/orza/ui/beacon\"\n\ntype AlertVariant = \"default\" | \"info\" | \"success\" | \"warning\" | \"danger\"\n\n/**\n * A message that stays on the page until its cause is fixed: a failed check,\n * a quota close to its limit, a change that needs a redeploy. Overlay paper\n * with a hairline. A status variant adds the Beacon mark for that status, so\n * it reads without colour, and a 3px edge on the left in the status colour.\n * Warning and danger are announced (role=\"alert\"); the others are not.\n */\nexport function Alert({\n  variant = \"default\",\n  icon,\n  onDismiss,\n  dismissLabel = \"Dismiss\",\n  className,\n  style,\n  children,\n  ...props\n}: ComponentProps<\"div\"> & {\n  variant?: AlertVariant\n  /** Replaces the status mark, such as a Lucide icon for the default variant. */\n  icon?: ReactNode\n  /** Shows a close button that calls this. */\n  onDismiss?: () => void\n  dismissLabel?: string\n}) {\n  const mark = icon ?? (variant === \"default\" ? null : <Beacon status={variant} />)\n\n  return (\n    <div\n      role={variant === \"danger\" || variant === \"warning\" ? \"alert\" : undefined}\n      data-slot=\"alert\"\n      data-variant={variant}\n      style={{ \"--alert-tone\": variant === \"default\" ? \"transparent\" : `var(--${variant})`, ...style } as CSSProperties}\n      className={cn(\n        \"relative flex w-full items-start gap-3 rounded-lg bg-surface-overlay p-4 text-left\",\n        \"shadow-[inset_3px_0_0_var(--alert-tone),0_0_0_1px_var(--border)]\",\n        onDismiss && \"pr-12\",\n        \"[&_[data-slot=alert-icon]>svg:not([class*='size-'])]:size-4\",\n        className\n      )}\n      {...props}\n    >\n      {mark ? (\n        <span data-slot=\"alert-icon\" className=\"flex h-5 shrink-0 items-center text-secondary\">\n          {mark}\n        </span>\n      ) : null}\n      <div className=\"flex min-w-0 flex-1 flex-col gap-1\">{children}</div>\n      {onDismiss ? (\n        <button\n          type=\"button\"\n          aria-label={dismissLabel}\n          onClick={onDismiss}\n          className={cn(\n            \"absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-sm text-tertiary\",\n            \"transition-colors duration-150 ease-standard hover:bg-surface-raised hover:text-primary\",\n            \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\"\n          )}\n        >\n          <XIcon aria-hidden className=\"size-4\" strokeWidth={1.5} />\n        </button>\n      ) : null}\n    </div>\n  )\n}\n\nexport function AlertTitle({ className, ...props }: ComponentProps<\"p\">) {\n  return <p data-slot=\"alert-title\" className={cn(\"text-label-md text-primary\", className)} {...props} />\n}\n\nexport function AlertDescription({ className, ...props }: ComponentProps<\"div\">) {\n  return <div data-slot=\"alert-description\" className={cn(\"text-body-sm text-secondary [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4\", className)} {...props} />\n}\n\n/** One or two actions under the text. */\nexport function AlertActions({ className, ...props }: ComponentProps<\"div\">) {\n  return <div data-slot=\"alert-actions\" className={cn(\"flex flex-wrap items-center gap-2 pt-2\", className)} {...props} />\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "signal"
+  ],
+  "type": "registry:ui"
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "tabs",
+  "title": "Tabs",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "Radix Tabs with a hairline underline that slides to the active trigger (Motion layoutId).",
+  "dependencies": [
+    "motion",
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/motion"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/tabs.tsx",
+      "content": "\"use client\"\n\nimport { LayoutGroup, motion } from \"motion/react\"\nimport { Tabs as TabsPrimitive } from \"radix-ui\"\nimport { createContext, useContext, useId, useState, type ComponentProps } from \"react\"\n\nimport { spring, usePrefersReducedMotion } from \"@/lib/orza-motion\"\nimport { cn } from \"@/lib/orza-utils\"\n\nconst ActiveTab = createContext<string | undefined>(undefined)\n\n/**\n * Tabs with an underline that slides to the active trigger (Motion layoutId,\n * snappy spring). Arrow keys move between tabs. With reduced motion the\n * underline jumps instead of sliding.\n */\nexport function Tabs({\n  value: valueProp,\n  defaultValue,\n  onValueChange,\n  className,\n  ...props\n}: ComponentProps<typeof TabsPrimitive.Root>) {\n  const [uncontrolled, setUncontrolled] = useState(defaultValue)\n  const value = valueProp ?? uncontrolled\n  const id = useId()\n\n  return (\n    <ActiveTab.Provider value={value}>\n      <LayoutGroup id={id}>\n        <TabsPrimitive.Root\n          data-slot=\"tabs\"\n          value={value}\n          onValueChange={(next) => {\n            setUncontrolled(next)\n            onValueChange?.(next)\n          }}\n          className={cn(\"flex flex-col gap-4\", className)}\n          {...props}\n        />\n      </LayoutGroup>\n    </ActiveTab.Provider>\n  )\n}\n\nexport function TabsList({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>) {\n  return (\n    <TabsPrimitive.List\n      data-slot=\"tabs-list\"\n      className={cn(\"relative flex items-center gap-5 shadow-[inset_0_-1px_0_0_var(--border)]\", className)}\n      {...props}\n    />\n  )\n}\n\nexport function TabsTrigger({ className, children, value, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>) {\n  const active = useContext(ActiveTab) === value\n  const reduceMotion = usePrefersReducedMotion()\n\n  return (\n    <TabsPrimitive.Trigger\n      data-slot=\"tabs-trigger\"\n      value={value}\n      className={cn(\n        \"relative inline-flex h-9 items-center gap-2 px-1 text-label-md whitespace-nowrap text-tertiary\",\n        \"transition-colors duration-150 ease-standard hover:text-primary data-[state=active]:text-primary\",\n        \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n        \"disabled:cursor-not-allowed disabled:opacity-40\",\n        \"[&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4\",\n        className\n      )}\n      {...props}\n    >\n      {children}\n      {active ? (\n        <motion.span\n          aria-hidden\n          layoutId=\"tabs-underline\"\n          transition={reduceMotion ? { duration: 0 } : spring.snappy}\n          className=\"absolute inset-x-0 bottom-0 h-[3px] bg-sail\"\n        />\n      ) : null}\n    </TabsPrimitive.Trigger>\n  )\n}\n\nexport function TabsContent({ className, ...props }: ComponentProps<typeof TabsPrimitive.Content>) {\n  return (\n    <TabsPrimitive.Content\n      data-slot=\"tabs-content\"\n      className={cn(\n        \"rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n        \"motion-safe:data-[state=active]:animate-fade-in\",\n        className\n      )}\n      {...props}\n    />\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "rigging"
+  ],
+  "type": "registry:ui"
+}

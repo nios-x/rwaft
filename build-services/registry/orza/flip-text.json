@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "flip-text",
+  "title": "Flip Text",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "Letters flip up into place one after another, like a split-flap board.",
+  "dependencies": [
+    "motion"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/motion"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/flip-text.tsx",
+      "content": "\"use client\"\n\nimport { motion, useInView } from \"motion/react\"\nimport { Fragment, useRef, useState, type ComponentProps, type CSSProperties } from \"react\"\n\nimport { reducedFade, spring, usePrefersReducedMotion } from \"@/lib/orza-motion\"\nimport { cn } from \"@/lib/orza-utils\"\n\n/**\n * Letters flip up into place one after another, like a split-flap board\n * (rotateX and opacity only). Each lands orange, then dries to ink. Plays when scrolled into view; with\n * `trigger=\"hover\"` it also replays on hover. With reduced motion the\n * letters do not turn: the text fades in once, in 150ms.\n */\nexport function FlipText({\n  children,\n  stagger = 0.03,\n  trigger = \"view\",\n  className,\n  ...props\n}: Omit<ComponentProps<\"span\">, \"children\"> & {\n  children: string\n  /** Seconds between letters. */\n  stagger?: number\n  trigger?: \"view\" | \"hover\"\n}) {\n  const reduceMotion = usePrefersReducedMotion()\n  const [run, setRun] = useState(0)\n  const ref = useRef<HTMLSpanElement>(null)\n  const inView = useInView(ref, { once: true })\n  const words = children.split(\" \")\n  let letter = 0\n\n  return (\n    <span\n      ref={ref}\n      data-slot=\"flip-text\"\n      onPointerEnter={trigger === \"hover\" && !reduceMotion ? () => setRun((value) => value + 1) : undefined}\n      className={cn(\"inline-block [perspective:600px]\", className)}\n      {...props}\n    >\n      <span className=\"sr-only\">{children}</span>\n      <span key={run} aria-hidden>\n        {words.map((word, wordIndex) => (\n          <Fragment key={wordIndex}>\n            {/* The space sits between word boxes: inside one, it would collapse. */}\n            {wordIndex > 0 ? \" \" : null}\n            <span className=\"inline-block whitespace-nowrap\">\n              {[...word].map((char) => {\n                const index = letter++\n                const delay = index * stagger\n                return (\n                  <motion.span\n                    key={index}\n                    initial={{ opacity: 0, rotateX: 90 }}\n                    whileInView={{ opacity: 1, rotateX: 0 }}\n                    viewport={{ once: true }}\n                    transition={\n                      reduceMotion\n                        ? { duration: 0, opacity: reducedFade }\n                        : { ...spring.soft, delay, opacity: { duration: 0.2, delay } }\n                    }\n                    data-letter={char}\n                    style={{ \"--dry\": `${delay + 0.45}s` } as CSSProperties}\n                    className={cn(\n                      \"relative inline-block origin-[50%_70%] [backface-visibility:hidden]\",\n                      // The orange is a copy of the letter that fades off the top.\n                      \"after:absolute after:inset-0 after:text-sail after:content-[attr(data-letter)] motion-reduce:after:hidden\",\n                      inView && \"after:[animation:orza-fade-out_500ms_ease-in_var(--dry)_forwards]\"\n                    )}\n                  >\n                    {char}\n                  </motion.span>\n                )\n              })}\n            </span>\n          </Fragment>\n        ))}\n      </span>\n    </span>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "current"
+  ],
+  "type": "registry:ui"
+}

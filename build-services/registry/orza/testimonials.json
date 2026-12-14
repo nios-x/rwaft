@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "testimonials",
+  "title": "Testimonials",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "Two rails of quotes moving in opposite directions on Marquee, pausing on hover.",
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/deck-section",
+    "@orza/marquee"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/components/blocks/testimonials.tsx",
+      "content": "import { cn } from \"@/lib/orza-utils\"\nimport type { ReactNode } from \"react\"\n\nimport { Marquee } from \"@/registry/orza/ui/marquee\"\nimport { DeckHeader, DeckSection } from \"@/registry/orza/components/blocks/deck-section\"\n\nexport type Testimonial = { quote: string; name: string; role: string }\n\nconst sample: Testimonial[] = [\n  { quote: \"Deploys went from a ritual to a non-event.\", name: \"Asha Rao\", role: \"Platform lead, Halyard\" },\n  { quote: \"Preview links settled every design review we had.\", name: \"Tomás Vidal\", role: \"Design engineer, Keelson\" },\n  { quote: \"Rollback is one click, so we ship on Fridays now.\", name: \"Mei Lin\", role: \"Infra, Bowline\" },\n  { quote: \"The build log tells us which step broke and why.\", name: \"Jonas Berg\", role: \"Web, Tiller\" },\n  { quote: \"We moved twelve sites over in an afternoon.\", name: \"Priya Nair\", role: \"CTO, Mainsail\" },\n  { quote: \"Our dashboard finally looks like the product.\", name: \"Leo Hart\", role: \"Founder, Leeward\" },\n]\n\n/** One card in three is ink, so the rail has a rhythm. */\nfunction Card({ quote, name, role, filled }: Testimonial & { filled?: boolean }) {\n  const initials = name\n    .split(\" \")\n    .map((part) => part[0])\n    .join(\"\")\n  return (\n    <figure\n      className={cn(\n        \"flex w-80 shrink-0 flex-col justify-between gap-6 rounded-lg p-5\",\n        filled ? \"dark bg-background text-primary\" : \"bg-surface-overlay shadow-hairline\"\n      )}\n    >\n      <blockquote className=\"text-title-md text-balance text-primary\">{quote}</blockquote>\n      <figcaption className=\"flex items-center gap-3\">\n        <span\n          aria-hidden\n          className={cn(\"flex size-9 items-center justify-center rounded-sm text-label-sm\", filled ? \"bg-surface-overlay text-sail\" : \"bg-primary text-sail-inverse\")}\n        >\n          {initials}\n        </span>\n        <span className=\"flex flex-col\">\n          <span className=\"text-label-sm text-primary\">{name}</span>\n          <span className=\"text-body-sm text-tertiary\">{role}</span>\n        </span>\n      </figcaption>\n    </figure>\n  )\n}\n\n/**\n * Two rails of quotes moving in opposite directions, pausing on hover.\n * With reduced motion they stop and scroll by hand. The sample quotes are\n * placeholders: use real ones from real people.\n */\nexport function Testimonials({\n  eyebrow,\n  title = \"Teams that stopped thinking about deploys\",\n  testimonials = sample,\n}: {\n  eyebrow?: ReactNode\n  title?: ReactNode\n  testimonials?: Testimonial[]\n}) {\n  // Both rails carry every quote, the second starting halfway, so each\n  // track is wider than the page. Screen readers hear the first rail only.\n  const half = Math.ceil(testimonials.length / 2)\n  const rotated = [...testimonials.slice(half), ...testimonials.slice(0, half)]\n  return (\n    <DeckSection className=\"px-0 sm:px-0\">\n      <DeckHeader eyebrow={eyebrow} title={title} className=\"px-4 sm:px-6\" />\n      <div className=\"mt-12 flex flex-col gap-4\">\n        <Marquee fade={false} aria-label=\"Testimonials\" gap=\"1rem\">\n          {testimonials.map((item, index) => (\n            <Card key={item.name} {...item} filled={index % 3 === 1} />\n          ))}\n        </Marquee>\n        <Marquee fade={false} aria-hidden gap=\"1rem\" direction=\"right\">\n          {rotated.map((item, index) => (\n            <Card key={item.name} {...item} filled={index % 3 === 1} />\n          ))}\n        </Marquee>\n      </div>\n    </DeckSection>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "components/blocks/testimonials.tsx"
+    }
+  ],
+  "categories": [
+    "deck"
+  ],
+  "type": "registry:block"
+}

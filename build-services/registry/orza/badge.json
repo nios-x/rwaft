@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "badge",
+  "title": "Badge",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "Pill label with default, flare, outline and status variants and an optional status dot.",
+  "dependencies": [
+    "class-variance-authority",
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/quicksilver"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/badge.tsx",
+      "content": "import { cva, type VariantProps } from \"class-variance-authority\"\nimport { Slot } from \"radix-ui\"\nimport type { ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\nimport { Quicksilver } from \"@/registry/orza/ui/quicksilver\"\n\nexport const badgeVariants = cva(\n  [\n    \"inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-label-sm whitespace-nowrap\",\n    \"transition-[color,background-color] duration-150 ease-standard\",\n    \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n    \"[&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-3\",\n  ],\n  {\n    variants: {\n      variant: {\n        default: \"bg-surface-raised text-secondary [a&]:hover:text-primary\",\n        // Ink in an edge of liquid metal: for the one thing that is new, featured or live.\n        flare: \"relative bg-primary px-2.5 text-on-primary\",\n        outline: \"text-secondary shadow-hairline [a&]:hover:text-primary\",\n        // Status colours are for state only (deploy ready, build failed).\n        info: \"bg-info/12 text-info\",\n        success: \"bg-success/12 text-success\",\n        warning: \"bg-warning/12 text-warning\",\n        danger: \"bg-danger/12 text-danger\",\n      },\n    },\n    defaultVariants: {\n      variant: \"default\",\n    },\n  }\n)\n\nexport type BadgeProps = ComponentProps<\"span\"> &\n  VariantProps<typeof badgeVariants> & {\n    asChild?: boolean\n    /** Show a 6px status dot in the current colour. */\n    dot?: boolean\n  }\n\nexport function Badge({ className, variant, asChild = false, dot = false, children, ...props }: BadgeProps) {\n  const Comp = asChild ? Slot.Root : \"span\"\n\n  return (\n    <Comp\n      data-slot=\"badge\"\n      data-variant={variant ?? \"default\"}\n      className={cn(badgeVariants({ variant }), className)}\n      {...props}\n    >\n      {variant === \"flare\" ? <Quicksilver ring={1.5} heat={0.6} size={30} /> : null}\n      {dot ? <span aria-hidden className={cn(\"size-1.5 rounded-full\", variant === \"flare\" ? \"bg-sail-inverse\" : \"bg-current\")} /> : null}\n      <Slot.Slottable>{children}</Slot.Slottable>\n    </Comp>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "hull"
+  ],
+  "type": "registry:ui"
+}

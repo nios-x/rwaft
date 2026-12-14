@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "horizon-hero",
+  "title": "Horizon Hero",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A hero on the visible page grid, with slow light rays from above and a Flare line on the horizon.",
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/quicksilver"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/components/blocks/horizon-hero.tsx",
+      "content": "import type { ComponentProps, ReactNode } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\nimport { Quicksilver } from \"@/registry/orza/ui/quicksilver\"\n\n/**\n * Deck's signature piece: a hero over the sea at sunrise. A sun of molten metal\n * comes up over the bottom edge and a small boat sails in across it, once\n * (transform only). After that only the metal moves, slowly. With reduced\n * motion all of it holds still.\n */\nexport function HorizonHero({\n  backdrop,\n  className,\n  children,\n  ...props\n}: ComponentProps<\"section\"> & {\n  /** Replaces the sun and the boat, such as a Bioluminescence shader. */\n  backdrop?: ReactNode\n}) {\n  return (\n    <section data-slot=\"horizon-hero\" className=\"relative isolate overflow-hidden border-b border-primary\" {...props}>\n      {backdrop ?? (\n        <div aria-hidden className=\"pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-44 overflow-hidden sm:h-60\">\n          <div className=\"absolute top-0 left-1/2 aspect-square w-[36rem] max-w-[92vw] -translate-x-1/2 sm:w-[44rem]\">\n            <div data-slot=\"horizon-sun\" className=\"relative size-full rounded-full motion-safe:animate-rise\">\n              <Quicksilver heat={0.65} flow={0.5} size={300} />\n            </div>\n          </div>\n          <div className=\"absolute inset-x-0 bottom-0 flex justify-center\">\n            <svg\n              data-slot=\"horizon-boat\"\n              viewBox=\"0 0 24 20\"\n              className=\"h-16 translate-x-24 fill-primary motion-safe:animate-sail-in sm:h-20 sm:translate-x-40\"\n            >\n              <path d=\"M13 0c4.6 4.2 7.6 9.4 8.5 15.5H13ZM10.75 5v10.5H3c1.4-4.3 4-7.8 7.75-10.5ZM2 17h20.5L20 20H4.5Z\" />\n            </svg>\n          </div>\n        </div>\n      )}\n      <div\n        className={cn(\n          \"relative mx-auto flex max-w-page flex-col items-center gap-6 px-4 pt-20 text-center sm:px-6 sm:pt-28\",\n          backdrop ? \"pb-20 sm:pb-28\" : \"pb-56 sm:pb-76\",\n          className\n        )}\n      >\n        {children}\n      </div>\n    </section>\n  )\n}\n\nexport function HorizonHeroEyebrow({ className, ...props }: ComponentProps<\"p\">) {\n  return <p className={cn(\"text-label-md text-sail-text\", className)} {...props} />\n}\n\n/** The page's one display-xl headline. */\nexport function HorizonHeroTitle({ className, ...props }: ComponentProps<\"h1\">) {\n  return (\n    <h1\n      className={cn(\"max-w-4xl font-display text-headline-lg text-primary sm:text-display-lg lg:text-display-xl\", className)}\n      {...props}\n    />\n  )\n}\n\nexport function HorizonHeroDescription({ className, ...props }: ComponentProps<\"p\">) {\n  return <p className={cn(\"max-w-[60ch] text-body-lg text-secondary\", className)} {...props} />\n}\n\nexport function HorizonHeroActions({ className, ...props }: ComponentProps<\"div\">) {\n  return <div className={cn(\"mt-4 flex flex-wrap items-center justify-center gap-3\", className)} {...props} />\n}\n",
+      "type": "registry:component",
+      "target": "components/blocks/horizon-hero.tsx"
+    }
+  ],
+  "categories": [
+    "deck"
+  ],
+  "type": "registry:block"
+}

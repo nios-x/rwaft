@@ -90,12 +90,67 @@ async function listSources(dir: string, base = dir): Promise<string[]> {
 	return files
 }
 
+/** photo("stoneware teapot") in a Minimalist page: a literal item name, never built with ${…}. */
+const PHOTO_CALL = /\bphoto\(\s*(["'`])([^"'`$\n]{2,80})\1\s*\)/g
+const PHOTO_INDEX = "src/lib/photo-index.ts"
+
+/**
+ * A Minimalist site's pictures: every photo("item name") in src/ is searched
+ * on Pexels by that name, and the first match nobody else uses goes into
+ * src/lib/photo-index.ts. No key, or no match, leaves the name out, and
+ * ItemImage shows the muted icon box: no image beats a wrong image, and a
+ * random one is never used. Returns how many it found.
+ */
+async function resolveItemPhotos(projectDir: string, cache: PhotoCache | undefined): Promise<number> {
+	const queries = new Set<string>()
+	for (const file of await listSources(path.join(projectDir, "src"))) {
+		const content = await fs.readFile(file, "utf-8")
+		for (const match of content.matchAll(PHOTO_CALL)) queries.add(match[2]!.trim().toLowerCase())
+	}
+	const found: Record<string, string> = {}
+	if (photosEnabled && queries.size > 0) {
+		jobLog(`Finding photos of ${queries.size} item${queries.size === 1 ? "" : "s"} by name…`)
+		const used = new Set<number>()
+		for (const query of queries) {
+			try {
+				const photo = (await search(query, "square", cache)).find((candidate) => !used.has(candidate.id))
+				if (!photo) continue
+				used.add(photo.id)
+				found[query] = `${photo.src.split("?")[0]}?auto=compress&cs=tinysrgb&w=1200`
+			} catch (error) {
+				serverLog(`[photos] "${query}": ${(error as Error).message}`, "warn")
+			}
+		}
+	}
+	await fs.mkdir(path.join(projectDir, "src/lib"), { recursive: true })
+	await fs.writeFile(path.join(projectDir, PHOTO_INDEX), `// Written by rwaft before each build from the photo("...") calls in src/. Do not edit.\nexport const PHOTOS: Record<string, string> = ${JSON.stringify(found, null, "\t")}\n`, "utf-8")
+	const count = Object.keys(found).length
+	const designFile = path.join(projectDir, "src", "design.ts")
+	const design = await fs.readFile(designFile, "utf-8").catch(() => "")
+	if (/"photoCredit":\s*(true|false)/.test(design)) {
+		await fs.writeFile(designFile, design.replace(/"photoCredit":\s*(true|false)/, `"photoCredit": ${count > 0}`), "utf-8")
+	}
+	if (queries.size > 0) {
+		jobLog(count > 0
+			? `Matched ${count} of ${queries.size} item${queries.size === 1 ? "" : "s"} with photos from Pexels; the rest show their icon`
+			: `${queries.size} item${queries.size === 1 ? "" : "s"} show their icon: ${photosEnabled ? "no photo matched" : "no photo search is set up"}`, count > 0 ? "success" : "info")
+	}
+	return count
+}
+
 /**
  * Swaps every described picsum photo in the project's src/ for a matching
  * Pexels photo. Returns how many it replaced. Never throws: a site with the
- * picsum photos it already has is better than a failed build.
+ * picsum photos it already has is better than a failed build. A Minimalist
+ * site (one with a design.json) uses photo() by item name instead.
  */
 export async function resolvePhotos(projectDir: string, cache?: PhotoCache): Promise<number> {
+	if (await fs.access(path.join(projectDir, "design.json")).then(() => true, () => false)) {
+		return resolveItemPhotos(projectDir, cache).catch((error: Error) => {
+			serverLog(`[photos] Skipped: ${error.message}`, "warn")
+			return 0
+		})
+	}
 	if (!photosEnabled) return 0
 	try {
 		const designFile = path.join(projectDir, "src", "design.ts")

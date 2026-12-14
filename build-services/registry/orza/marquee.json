@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "marquee",
+  "title": "Marquee",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A rail that scrolls forever with one CSS transform, pausing on hover.",
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/marquee.tsx",
+      "content": "import { Children, Fragment, type ComponentProps, type CSSProperties, type ReactNode } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\nfunction Pennant() {\n  return (\n    <svg aria-hidden viewBox=\"0 0 12 14\" fill=\"currentColor\" className=\"h-3.5 w-3 shrink-0 text-sail\">\n      <path d=\"M0 0 12 7 0 14Z\" />\n    </svg>\n  )\n}\n\n/**\n * A rail that scrolls forever: logos, testimonials, status. Two copies of\n * the content slide with one CSS transform, 40 seconds per loop by default,\n * and pause on hover or focus. The second copy is hidden from assistive\n * tech and the keyboard. With reduced motion the rail stops and scrolls by\n * hand instead.\n */\nexport function Marquee({\n  children,\n  direction = \"left\",\n  duration = 40,\n  gap = \"2rem\",\n  pauseOnHover = true,\n  fade = true,\n  mark = false,\n  className,\n  style,\n  ...props\n}: Omit<ComponentProps<\"div\">, \"children\"> & {\n  children: ReactNode\n  direction?: \"left\" | \"right\"\n  /** Seconds per loop. */\n  duration?: number\n  /** Space between items, and between the two copies. Any CSS length. */\n  gap?: string\n  pauseOnHover?: boolean\n  /** Fade the rail out at both edges. */\n  fade?: boolean\n  /** Put an orange pennant after every item. */\n  mark?: boolean\n}) {\n  const items = mark\n    ? Children.toArray(children).map((child, index) => (\n        <Fragment key={index}>\n          {child}\n          <Pennant />\n        </Fragment>\n      ))\n    : children\n  const track = cn(\n    \"flex min-w-full shrink-0 items-center justify-around gap-(--marquee-gap)\",\n    \"motion-safe:animate-marquee [[data-orza-paused]_&]:[animation-play-state:paused]\",\n    direction === \"right\" && \"[animation-direction:reverse]\",\n    pauseOnHover && \"group-hover/marquee:[animation-play-state:paused] group-focus-within/marquee:[animation-play-state:paused]\"\n  )\n\n  return (\n    <div\n      data-slot=\"marquee\"\n      style={{ \"--marquee-gap\": gap, \"--marquee-duration\": `${duration}s`, ...style } as CSSProperties}\n      className={cn(\n        \"group/marquee flex w-full gap-(--marquee-gap) overflow-hidden\",\n        \"motion-reduce:overflow-x-auto\",\n        fade && \"[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]\",\n        className\n      )}\n      {...props}\n    >\n      <div data-slot=\"marquee-track\" className={track}>\n        {items}\n      </div>\n      <div data-slot=\"marquee-track\" aria-hidden inert className={cn(track, \"motion-reduce:hidden\")}>\n        {items}\n      </div>\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "current"
+  ],
+  "type": "registry:ui"
+}

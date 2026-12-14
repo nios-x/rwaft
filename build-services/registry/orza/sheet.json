@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "sheet",
+  "title": "Sheet",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A panel that slides over the page from any edge, for settings, filters or details. Built on Radix Dialog.",
+  "dependencies": [
+    "radix-ui",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/sheet.tsx",
+      "content": "\"use client\"\n\nimport { XIcon } from \"lucide-react\"\nimport { Dialog as SheetPrimitive } from \"radix-ui\"\nimport type { ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\nexport function Sheet(props: ComponentProps<typeof SheetPrimitive.Root>) {\n  return <SheetPrimitive.Root data-slot=\"sheet\" {...props} />\n}\n\nexport function SheetTrigger(props: ComponentProps<typeof SheetPrimitive.Trigger>) {\n  return <SheetPrimitive.Trigger data-slot=\"sheet-trigger\" {...props} />\n}\n\nexport function SheetClose(props: ComponentProps<typeof SheetPrimitive.Close>) {\n  return <SheetPrimitive.Close data-slot=\"sheet-close\" {...props} />\n}\n\nconst sides = {\n  right: \"inset-y-0 right-0 h-full w-[calc(100%-3rem)] max-w-md [--sheet-x:100%]\",\n  left: \"inset-y-0 left-0 h-full w-[calc(100%-3rem)] max-w-md [--sheet-x:-100%]\",\n  top: \"inset-x-0 top-0 max-h-[85dvh] [--sheet-y:-100%]\",\n  bottom: \"inset-x-0 bottom-0 max-h-[85dvh] [--sheet-y:100%]\",\n} as const\n\n/**\n * A panel that slides over the page from one edge, for work that needs room\n * but not a new page: settings, a filter list, a detail view. Overlay paper\n * with square edges over a blurred scrim. Focus stays inside; Escape, the\n * close button or a click on the scrim closes it. With reduced motion it\n * fades. Give it a SheetTitle.\n */\nexport function SheetContent({\n  side = \"right\",\n  className,\n  children,\n  showClose = true,\n  closeLabel = \"Close\",\n  ...props\n}: ComponentProps<typeof SheetPrimitive.Content> & {\n  side?: keyof typeof sides\n  showClose?: boolean\n  closeLabel?: string\n}) {\n  return (\n    <SheetPrimitive.Portal>\n      <SheetPrimitive.Overlay\n        data-slot=\"sheet-overlay\"\n        className=\"fixed inset-0 z-50 bg-background/60 backdrop-blur-sm data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out\"\n      />\n      <SheetPrimitive.Content\n        data-slot=\"sheet-content\"\n        data-side={side}\n        className={cn(\n          \"fixed z-50 flex flex-col bg-surface-overlay text-primary shadow-overlay outline-none\",\n          \"motion-safe:data-[state=open]:animate-sheet-in motion-safe:data-[state=closed]:animate-sheet-out\",\n          \"motion-reduce:data-[state=open]:animate-fade-in motion-reduce:data-[state=closed]:animate-fade-out\",\n          sides[side],\n          className\n        )}\n        {...props}\n      >\n        {children}\n        {showClose ? (\n          <SheetPrimitive.Close\n            data-slot=\"sheet-close\"\n            aria-label={closeLabel}\n            className={cn(\n              \"absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-md text-tertiary\",\n              \"transition-colors duration-150 ease-standard hover:bg-surface-raised hover:text-primary\",\n              \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\"\n            )}\n          >\n            <XIcon aria-hidden className=\"size-4\" strokeWidth={1.5} />\n          </SheetPrimitive.Close>\n        ) : null}\n      </SheetPrimitive.Content>\n    </SheetPrimitive.Portal>\n  )\n}\n\nexport function SheetHeader({ className, ...props }: ComponentProps<\"div\">) {\n  return <div data-slot=\"sheet-header\" className={cn(\"flex flex-col gap-1.5 p-6 pr-14\", className)} {...props} />\n}\n\n/** The part that scrolls when the content is long. */\nexport function SheetBody({ className, ...props }: ComponentProps<\"div\">) {\n  return <div data-slot=\"sheet-body\" className={cn(\"flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-6\", className)} {...props} />\n}\n\n/** Actions along the bottom edge, above a hairline. */\nexport function SheetFooter({ className, ...props }: ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"sheet-footer\"\n      className={cn(\"mt-auto flex flex-col-reverse gap-2 p-6 shadow-[inset_0_1px_0_var(--border)] sm:flex-row sm:justify-end\", className)}\n      {...props}\n    />\n  )\n}\n\nexport function SheetTitle({ className, ...props }: ComponentProps<typeof SheetPrimitive.Title>) {\n  return <SheetPrimitive.Title data-slot=\"sheet-title\" className={cn(\"text-headline-sm text-primary\", className)} {...props} />\n}\n\nexport function SheetDescription({ className, ...props }: ComponentProps<typeof SheetPrimitive.Description>) {\n  return <SheetPrimitive.Description data-slot=\"sheet-description\" className={cn(\"text-body-md text-secondary\", className)} {...props} />\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "rigging"
+  ],
+  "type": "registry:ui"
+}

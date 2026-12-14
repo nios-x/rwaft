@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "tooltip",
+  "title": "Tooltip",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "Inverted label on hover or keyboard focus, built on Radix Tooltip.",
+  "dependencies": [
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/tooltip.tsx",
+      "content": "\"use client\"\n\nimport { Tooltip as TooltipPrimitive } from \"radix-ui\"\nimport type { ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\n/** Wrap the app (or a section) once. Shares the open delay between tooltips. */\nexport function TooltipProvider({\n  delayDuration = 300,\n  ...props\n}: ComponentProps<typeof TooltipPrimitive.Provider>) {\n  return <TooltipPrimitive.Provider data-slot=\"tooltip-provider\" delayDuration={delayDuration} {...props} />\n}\n\nexport function Tooltip(props: ComponentProps<typeof TooltipPrimitive.Root>) {\n  return <TooltipPrimitive.Root data-slot=\"tooltip\" {...props} />\n}\n\nexport function TooltipTrigger(props: ComponentProps<typeof TooltipPrimitive.Trigger>) {\n  return <TooltipPrimitive.Trigger data-slot=\"tooltip-trigger\" {...props} />\n}\n\n/**\n * An ink label on paper, and off-white in the dark theme. Opens on hover and\n * on keyboard focus; Escape closes it.\n */\nexport function TooltipContent({\n  className,\n  sideOffset = 6,\n  children,\n  ...props\n}: ComponentProps<typeof TooltipPrimitive.Content>) {\n  return (\n    <TooltipPrimitive.Portal>\n      <TooltipPrimitive.Content\n        data-slot=\"tooltip-content\"\n        sideOffset={sideOffset}\n        className={cn(\n          \"z-50 inline-flex w-fit max-w-xs items-center gap-2 rounded-sm bg-primary px-2 py-1\",\n          \"text-label-sm text-balance text-on-primary\",\n          \"origin-(--radix-tooltip-content-transform-origin)\",\n          \"motion-safe:data-[state=delayed-open]:animate-enter motion-safe:data-[state=instant-open]:animate-enter motion-safe:data-[state=closed]:animate-exit\",\n          \"motion-reduce:data-[state=delayed-open]:animate-fade-in motion-reduce:data-[state=instant-open]:animate-fade-in motion-reduce:data-[state=closed]:animate-fade-out\",\n          \"[&_[data-slot=kbd]]:bg-on-primary/12 [&_[data-slot=kbd]]:text-sail-inverse [&_[data-slot=kbd]]:shadow-none\",\n          className\n        )}\n        {...props}\n      >\n        {children}\n      </TooltipPrimitive.Content>\n    </TooltipPrimitive.Portal>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "hull"
+  ],
+  "type": "registry:ui"
+}

@@ -96,7 +96,7 @@ export const FONTS: Record<string, string> = {
 	"Playfair Display": "400;600;700;800",
 	"Fraunces": "400;600;700",
 	"DM Serif Display": "400",
-	"Instrument Serif": "400",
+	// Never Instrument Serif: no build may use it (lib/fonts.ts).
 	"Cormorant Garamond": "400;500;600;700",
 	"Lora": "400;500;600;700",
 	"Libre Baskerville": "400;700",

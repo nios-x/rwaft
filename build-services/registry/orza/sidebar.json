@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "sidebar",
+  "title": "Sidebar",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A 240px app sidebar with grouped links under mono eyebrows, a header and a footer.",
+  "dependencies": [
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/sidebar.tsx",
+      "content": "import { Slot } from \"radix-ui\"\nimport { useId, type ComponentProps, type ReactNode } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\n/**\n * App and docs sidebar: a 240px column on the surface, separated from the\n * page by a hairline. Header, scrolling content and a footer.\n */\nexport function Sidebar({ className, ...props }: ComponentProps<\"aside\">) {\n  return (\n    <aside\n      data-slot=\"sidebar\"\n      className={cn(\n        \"flex h-full w-60 shrink-0 flex-col bg-surface shadow-[inset_-1px_0_0_0_var(--border)]\",\n        className\n      )}\n      {...props}\n    />\n  )\n}\n\nexport function SidebarHeader({ className, ...props }: ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"sidebar-header\"\n      className={cn(\"flex h-14 shrink-0 items-center gap-2 px-4\", className)}\n      {...props}\n    />\n  )\n}\n\n/** The scrolling navigation. Give it an aria-label when the page has other navs. */\nexport function SidebarContent({ className, ...props }: ComponentProps<\"nav\">) {\n  return (\n    <nav\n      data-slot=\"sidebar-content\"\n      className={cn(\"flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2 py-4\", className)}\n      {...props}\n    />\n  )\n}\n\n/** A labelled list of items. */\nexport function SidebarGroup({\n  label,\n  className,\n  children,\n  ...props\n}: Omit<ComponentProps<\"div\">, \"children\"> & { label?: ReactNode; children: ReactNode }) {\n  const id = useId()\n  return (\n    <div\n      data-slot=\"sidebar-group\"\n      role={label ? \"group\" : undefined}\n      aria-labelledby={label ? id : undefined}\n      className={cn(\"flex flex-col gap-1\", className)}\n      {...props}\n    >\n      {label ? (\n        <p id={id} className=\"px-2 pb-1 text-label-sm text-tertiary\">\n          {label}\n        </p>\n      ) : null}\n      <ul className=\"flex flex-col gap-0.5\">{children}</ul>\n    </div>\n  )\n}\n\n/**\n * One navigation row. Renders a link; pass `asChild` to use your router's\n * <Link>. `active` marks the current page with aria-current.\n */\nexport function SidebarItem({\n  active,\n  asChild,\n  className,\n  ...props\n}: ComponentProps<\"a\"> & { active?: boolean; asChild?: boolean }) {\n  const Comp = asChild ? Slot.Root : \"a\"\n  return (\n    <li data-slot=\"sidebar-item\" className=\"flex\">\n      <Comp\n        aria-current={active ? \"page\" : undefined}\n        className={cn(\n          \"flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 text-label-md text-secondary\",\n          \"transition-colors duration-150 ease-standard hover:bg-surface-raised hover:text-primary\",\n          \"aria-[current=page]:bg-primary aria-[current=page]:text-on-primary aria-[current=page]:[--tertiary:var(--on-primary)] aria-[current=page]:[&_svg]:text-sail-inverse\",\n          \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n          \"aria-disabled:pointer-events-none aria-disabled:opacity-40\",\n          \"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4\",\n          className\n        )}\n        {...props}\n      />\n    </li>\n  )\n}\n\n/** A count or tag at the end of an item, in tabular mono. */\nexport function SidebarItemBadge({ className, ...props }: ComponentProps<\"span\">) {\n  return (\n    <span\n      data-slot=\"sidebar-item-badge\"\n      className={cn(\"ml-auto font-mono text-mono-md text-tertiary tabular-nums\", className)}\n      {...props}\n    />\n  )\n}\n\nexport function SidebarFooter({ className, ...props }: ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"sidebar-footer\"\n      className={cn(\"flex shrink-0 items-center gap-2 px-4 py-3 shadow-[inset_0_1px_0_0_var(--border)]\", className)}\n      {...props}\n    />\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "rigging"
+  ],
+  "type": "registry:ui"
+}

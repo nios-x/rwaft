@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "tide-text",
+  "title": "Tide Text",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A rotating word that rises out of a soft blur; the slot keeps the longest word's width.",
+  "dependencies": [
+    "motion"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/motion"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/tide-text.tsx",
+      "content": "\"use client\"\n\nimport { AnimatePresence, motion } from \"motion/react\"\nimport { useEffect, useRef, useState, type ComponentProps } from \"react\"\n\nimport { ease, isPaused, reducedFade, usePrefersReducedMotion } from \"@/lib/orza-motion\"\nimport { cn } from \"@/lib/orza-utils\"\n\n/**\n * Current's rotating word, in orange: the active word rises out of a soft blur while\n * the last one drifts up and away (transform, opacity and blur only). The\n * slot is as wide as the longest word, so the line never reflows.\n *\n * It plays through the list once and settles on the last word; pass `loop`\n * to keep turning, since endless loops are for things that are live. With\n * reduced motion the words cross-fade in 150ms.\n */\nexport function TideText({\n  words,\n  interval = 2400,\n  loop = false,\n  className,\n  ...props\n}: Omit<ComponentProps<\"span\">, \"children\"> & {\n  words: string[]\n  /** Milliseconds each word stays. */\n  interval?: number\n  loop?: boolean\n}) {\n  const [index, setIndex] = useState(0)\n  const ref = useRef<HTMLSpanElement>(null)\n  const reduceMotion = usePrefersReducedMotion()\n\n  useEffect(() => {\n    if (words.length < 2) return\n    const timer = window.setInterval(() => {\n      if (isPaused(ref.current)) return\n      setIndex((current) => (current + 1 < words.length ? current + 1 : loop ? 0 : current))\n    }, interval)\n    return () => window.clearInterval(timer)\n  }, [words.length, interval, loop])\n\n  const hidden = reduceMotion ? { opacity: 0 } : { opacity: 0, y: \"0.5em\", filter: \"blur(6px)\" }\n  const gone = reduceMotion ? { opacity: 0 } : { opacity: 0, y: \"-0.5em\", filter: \"blur(6px)\" }\n  const shown = reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, filter: \"blur(0px)\" }\n\n  return (\n    <span ref={ref} data-slot=\"tide-text\" className={cn(\"inline-grid text-left text-sail-text\", className)} {...props}>\n      {/* Screen readers get one stable word instead of a changing one: the word it\n          settles on, or the first when it keeps turning. */}\n      <span className=\"sr-only\">{loop ? words[0] : words[words.length - 1]}</span>\n      {words.map((word) => (\n        <span key={word} aria-hidden className=\"invisible col-start-1 row-start-1 whitespace-nowrap\">\n          {word}\n        </span>\n      ))}\n      <AnimatePresence initial={false}>\n        <motion.span\n          key={index}\n          aria-hidden\n          initial={hidden}\n          animate={shown}\n          exit={gone}\n          transition={reduceMotion ? reducedFade : { duration: 0.6, ease: ease.reveal }}\n          className=\"col-start-1 row-start-1 whitespace-nowrap\"\n        >\n          {words[index]}\n        </motion.span>\n      </AnimatePresence>\n    </span>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "current"
+  ],
+  "type": "registry:ui"
+}

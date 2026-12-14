@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "number-ticker",
+  "title": "Number Ticker",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A number that rolls into place like an odometer, one transform-only wheel per digit.",
+  "dependencies": [
+    "motion"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/motion"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/number-ticker.tsx",
+      "content": "\"use client\"\n\nimport { motion, useInView } from \"motion/react\"\nimport { useRef, type ComponentProps } from \"react\"\n\nimport { ease, spring, usePrefersReducedMotion } from \"@/lib/orza-motion\"\nimport { cn } from \"@/lib/orza-utils\"\n\nconst DIGITS = [\"0\", \"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\", \"9\"]\n\n/** One odometer wheel: the ten digits stacked, moved with translateY only. */\nfunction Wheel({ digit, delay, instant }: { digit: number; delay: number; instant: boolean }) {\n  return (\n    <span className=\"relative inline-block h-[1lh] overflow-hidden\">\n      <span className=\"invisible\">0</span>\n      <motion.span\n        className=\"absolute inset-x-0 top-0 flex flex-col\"\n        initial={false}\n        animate={{ y: `${-digit * 10}%` }}\n        transition={instant ? { duration: 0 } : { ...spring.soft, delay }}\n      >\n        {DIGITS.map((d) => (\n          <span key={d} className=\"h-[1lh]\">\n            {d}\n          </span>\n        ))}\n      </motion.span>\n      {/* An orange mark under each digit that changed, gone once it has settled. */}\n      {instant ? null : (\n        <motion.span\n          key={digit}\n          className=\"absolute inset-x-[0.04em] bottom-0 h-[0.08em] origin-left bg-sail\"\n          initial={{ scaleX: 1, opacity: 1 }}\n          animate={{ scaleX: 0, opacity: 1 }}\n          transition={{ duration: 0.7, delay: delay + 0.35, ease: ease.reveal }}\n        />\n      )}\n    </span>\n  )\n}\n\n/**\n * A number that rolls into place like an odometer when it scrolls into\n * view, and rolls again whenever `value` changes. Each digit is a wheel\n * moved with transform only, and the ones that turned are marked in orange\n * until they settle; the formatted number is what screen readers\n * get. With reduced motion it shows the value straight away.\n */\nexport function NumberTicker({\n  value,\n  locale,\n  format,\n  className,\n  ...props\n}: Omit<ComponentProps<\"span\">, \"children\"> & {\n  value: number\n  locale?: string\n  /** Intl.NumberFormat options, such as { style: \"percent\" } or { maximumFractionDigits: 2 }. */\n  format?: Intl.NumberFormatOptions\n}) {\n  const ref = useRef<HTMLSpanElement>(null)\n  const inView = useInView(ref, { once: true, amount: 0.5 })\n  const reduceMotion = usePrefersReducedMotion()\n  const text = new Intl.NumberFormat(locale, format).format(value)\n  const chars = [...text]\n\n  return (\n    <span ref={ref} data-slot=\"number-ticker\" className={cn(\"inline-flex tabular-nums\", className)} {...props}>\n      <span className=\"sr-only\">{text}</span>\n      <span aria-hidden className=\"inline-flex\">\n        {chars.map((char, index) => {\n          // Key from the right so units keep their wheel when the length changes.\n          const key = chars.length - index\n          return /\\d/.test(char) ? (\n            <Wheel\n              key={key}\n              digit={inView || reduceMotion ? Number(char) : 0}\n              delay={(chars.length - index) * 0.04}\n              instant={reduceMotion}\n            />\n          ) : (\n            <span key={key}>{char}</span>\n          )\n        })}\n      </span>\n    </span>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "current"
+  ],
+  "type": "registry:ui"
+}

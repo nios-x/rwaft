@@ -1,0 +1,31 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "features",
+  "title": "Features",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A bento grid of features, each cell with a small live visual built from orza parts.",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/deck-section",
+    "@orza/beacon",
+    "@orza/bento-grid",
+    "@orza/button",
+    "@orza/number-ticker",
+    "@orza/reveal"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/components/blocks/features.tsx",
+      "content": "import { GaugeIcon, GitBranchIcon, ScrollTextIcon, UndoIcon, type LucideIcon } from \"lucide-react\"\nimport type { ReactNode } from \"react\"\n\nimport { Beacon } from \"@/registry/orza/ui/beacon\"\nimport { BentoCell, BentoCellDescription, BentoCellEyebrow, BentoCellTitle, BentoCellVisual, BentoGrid } from \"@/registry/orza/ui/bento-grid\"\nimport { Button } from \"@/registry/orza/ui/button\"\nimport { NumberTicker } from \"@/registry/orza/ui/number-ticker\"\nimport { Reveal } from \"@/registry/orza/ui/reveal\"\nimport { DeckHeader, DeckSection } from \"@/registry/orza/components/blocks/deck-section\"\n\nexport type Feature = {\n  icon: LucideIcon\n  eyebrow?: string\n  title: string\n  description: string\n  span: 4 | 6 | 8 | 12\n  /** Make the cell ink, plain or in an edge of liquid metal. One per grid. */\n  tone?: \"plain\" | \"ink\" | \"metal\"\n  visual?: ReactNode\n}\n\nconst sample: Feature[] = [\n  {\n    icon: GitBranchIcon,\n    title: \"A URL for every branch\",\n    description: \"Every push gets its own deployment, so reviews happen on the real thing.\",\n    span: 8,\n    visual: (\n      <ul className=\"flex w-full max-w-sm flex-col gap-3 font-mono text-mono-md\">\n        <li className=\"flex items-center justify-between gap-4\">\n          <span className=\"text-secondary\">feat/pricing</span>\n          <Beacon status=\"live\">Building</Beacon>\n        </li>\n        <li className=\"flex items-center justify-between gap-4\">\n          <span className=\"text-secondary\">fix/nav-blur</span>\n          <Beacon status=\"success\">Ready</Beacon>\n        </li>\n        <li className=\"flex items-center justify-between gap-4\">\n          <span className=\"text-secondary\">main</span>\n          <Beacon status=\"success\">Production</Beacon>\n        </li>\n      </ul>\n    ),\n  },\n  {\n    icon: UndoIcon,\n    title: \"Undo in one click\",\n    description: \"Every deployment stays warm, so going back takes a second.\",\n    span: 4,\n    visual: (\n      <Button variant=\"flare\">\n        <UndoIcon aria-hidden strokeWidth={2} />\n        Roll back\n      </Button>\n    ),\n  },\n  {\n    icon: GaugeIcon,\n    title: \"Builds in seconds\",\n    description: \"Cached installs and incremental builds keep the loop short.\",\n    span: 4,\n    visual: (\n      <p className=\"text-display-lg text-primary\">\n        <NumberTicker value={41} />\n        <span className=\"text-headline-sm text-tertiary\">s</span>\n      </p>\n    ),\n  },\n  {\n    icon: ScrollTextIcon,\n    title: \"Logs that say what broke\",\n    description: \"Build output streams live and points at the failing step.\",\n    span: 8,\n    tone: \"metal\",\n    visual: (\n      <pre className=\"w-full max-w-md overflow-hidden rounded-lg bg-surface p-4 text-left font-mono text-mono-md text-secondary shadow-hairline\">\n        <span className=\"text-tertiary\">03 </span>Installing dependencies{\"\\n\"}\n        <span className=\"text-tertiary\">04 </span>Compiled in 2.1s{\"\\n\"}\n        <span className=\"text-tertiary\">05 </span>\n        <span className=\"text-success\">Ready</span> orza.rwaft.live\n      </pre>\n    ),\n  },\n]\n\n/**\n * Features as a bento grid: a heading, then cells that span\n * 4 or 8 columns, each with a small live visual made from orza parts.\n * Replace the sample content with your own.\n */\nexport function Features({\n  eyebrow,\n  title = \"Everything between push and production\",\n  description = \"Preview URLs, instant rollbacks and logs that read like sentences.\",\n  features = sample,\n}: {\n  eyebrow?: ReactNode\n  title?: ReactNode\n  description?: ReactNode\n  features?: Feature[]\n}) {\n  return (\n    <DeckSection>\n      <DeckHeader eyebrow={eyebrow} title={title} description={description} />\n      <Reveal className=\"mt-12\">\n        <BentoGrid>\n          {features.map((feature) => (\n            <BentoCell key={feature.title} span={feature.span} tone={feature.tone}>\n              {/* Visuals are illustrations: inert and hidden from assistive tech. */}\n              {feature.visual ? (\n                <BentoCellVisual aria-hidden inert>\n                  {feature.visual}\n                </BentoCellVisual>\n              ) : null}\n              <feature.icon aria-hidden className=\"size-5 text-sail-text\" strokeWidth={2} />\n              {feature.eyebrow ? <BentoCellEyebrow>{feature.eyebrow}</BentoCellEyebrow> : null}\n              <BentoCellTitle>{feature.title}</BentoCellTitle>\n              <BentoCellDescription>{feature.description}</BentoCellDescription>\n            </BentoCell>\n          ))}\n        </BentoGrid>\n      </Reveal>\n    </DeckSection>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "components/blocks/features.tsx"
+    }
+  ],
+  "categories": [
+    "deck"
+  ],
+  "type": "registry:block"
+}

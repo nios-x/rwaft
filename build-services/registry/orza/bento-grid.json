@@ -1,0 +1,26 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "bento-grid",
+  "title": "Bento Grid",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "A 12-column feature grid whose cells share a 1px border-coloured gap.",
+  "dependencies": [
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils",
+    "@orza/quicksilver"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/bento-grid.tsx",
+      "content": "import { Slot } from \"radix-ui\"\nimport type { ComponentProps } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\nimport { Quicksilver } from \"@/registry/orza/ui/quicksilver\"\n\n/**\n * A 12-column feature grid. Cells share a 1px gap that shows the border\n * colour, so the whole grid reads as one cut sheet with square edges.\n * One column under md.\n */\nexport function BentoGrid({ className, ...props }: ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"bento-grid\"\n      className={cn(\"grid w-full grid-cols-1 gap-px bg-border shadow-hairline md:grid-cols-12\", className)}\n      {...props}\n    />\n  )\n}\n\nconst spans = {\n  4: \"md:col-span-4\",\n  6: \"md:col-span-6\",\n  8: \"md:col-span-8\",\n  12: \"md:col-span-12\",\n} as const\n\nconst tones = {\n  plain: \"bg-background\",\n  /** The dark theme, whatever the page is in. */\n  ink: \"dark bg-background text-primary\",\n  /** Ink, in an edge of liquid metal. One per grid. */\n  metal: \"dark bg-background text-primary\",\n} as const\n\n/**\n * One cell. Spans 4, 6, 8 or 12 of the 12 columns from md up. Give one a\n * `tone` to make it the grid's centre. Pass `asChild` with a link to make the\n * whole cell clickable: its edge turns to liquid metal under the pointer.\n */\nexport function BentoCell({\n  span = 4,\n  rows = 1,\n  tone = \"plain\",\n  asChild,\n  className,\n  children,\n  ...props\n}: ComponentProps<\"div\"> & {\n  span?: keyof typeof spans\n  rows?: 1 | 2\n  tone?: keyof typeof tones\n  asChild?: boolean\n}) {\n  const Comp = asChild ? Slot.Root : \"div\"\n  return (\n    <Comp\n      data-slot=\"bento-cell\"\n      className={cn(\n        \"relative flex min-w-0 flex-col gap-3 p-6\",\n        tones[tone],\n        spans[span],\n        rows === 2 && \"md:row-span-2\",\n        // Draw the focus ring above neighbours.\n        \"focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n        className\n      )}\n      {...props}\n    >\n      <Slot.Slottable>{children}</Slot.Slottable>\n      {tone === \"metal\" ? <Quicksilver ring={2} heat={0.35} /> : asChild ? <Quicksilver ring={2} heat={0.06} onHover /> : null}\n    </Comp>\n  )\n}\n\n/** Room for an illustration or a live component, above the text. */\nexport function BentoCellVisual({ className, ...props }: ComponentProps<\"div\">) {\n  return (\n    <div\n      data-slot=\"bento-cell-visual\"\n      className={cn(\"mb-3 flex min-h-32 flex-1 items-center justify-center\", className)}\n      {...props}\n    />\n  )\n}\n\nexport function BentoCellEyebrow({ className, ...props }: ComponentProps<\"p\">) {\n  return (\n    <p\n      data-slot=\"bento-cell-eyebrow\"\n      className={cn(\"text-label-sm text-sail-text\", className)}\n      {...props}\n    />\n  )\n}\n\nexport function BentoCellTitle({ className, ...props }: ComponentProps<\"h3\">) {\n  return <h3 data-slot=\"bento-cell-title\" className={cn(\"text-title-md text-primary\", className)} {...props} />\n}\n\nexport function BentoCellDescription({ className, ...props }: ComponentProps<\"p\">) {\n  return (\n    <p\n      data-slot=\"bento-cell-description\"\n      className={cn(\"max-w-prose text-body-sm text-secondary\", className)}\n      {...props}\n    />\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "rigging"
+  ],
+  "type": "registry:ui"
+}

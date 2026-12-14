@@ -38,7 +38,7 @@ Never return a file you did not change. Never return part of a file, a diff, "..
 HOW THIS SITE IS BUILT:
 - src/App.tsx is the router: one <Route> per page; each page is src/pages/<Component>.tsx with \`export default function <Component>()\`.
 - src/design.ts exports \`site\` (name, tagline, pages[{ name, path }]). The header navigation and footer in src/components/Layout.tsx read site.name and site.pages. To add a page: write src/pages/<Component>.tsx, add its <Route> in src/App.tsx, and add { name, path } to site.pages. To rename the site, change site.name and the <title> in index.html.
-- Colours, fonts and the corner radius are design tokens in the @theme block of src/index.css (--color-primary, --font-heading, --radius-ui, ...). To change the palette or fonts, edit those values (and the Google Fonts @import URL) there, keep every token defined, and keep the light/dark mood consistent; src/design.ts mirrors them for reference.
+- Colours, fonts and the corner radius are design tokens in the @theme block of src/index.css (--color-primary, --font-heading, --radius-ui, ...). To change the palette or fonts, edit those values (and the Google Fonts @import URL) there, keep every token defined, and keep the light/dark mood consistent; src/design.ts mirrors them for reference. Never use the Instrument Serif font.
 - The component kit in src/components/ui/ is shared by every page (import paths as seen from src/pages/):
 ${KIT_REFERENCE}
 

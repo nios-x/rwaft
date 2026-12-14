@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "deck-section",
+  "title": "Deck Section",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "The band every Deck block sits in: a hairline on top and a container that lines up with Navbar.",
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/components/blocks/deck-section.tsx",
+      "content": "import type { ComponentProps, ReactNode } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\n/**\n * One full-bleed band, shared by every Deck block: a hairline across the top\n * and the 1200px container, whose edges line up with Navbar's. Square edges,\n * 96px of air (64px on mobile).\n */\nexport function DeckSection({\n  className,\n  children,\n  bleed,\n  ...props\n}: ComponentProps<\"section\"> & {\n  /** Content that spans the full band width, behind the container (such as light rays). */\n  bleed?: ReactNode\n}) {\n  return (\n    <section data-slot=\"deck-section\" className=\"relative isolate border-t border-border\" {...props}>\n      {bleed}\n      <div\n        className={cn(\"relative mx-auto max-w-page px-4 py-16 sm:px-6 sm:py-24\", className)}\n      >\n        {children}\n      </div>\n    </section>\n  )\n}\n\n/** Heading and one line of lead text that open a section, with an optional eyebrow. */\nexport function DeckHeader({\n  eyebrow,\n  title,\n  description,\n  align = \"start\",\n  className,\n}: {\n  eyebrow?: ReactNode\n  title: ReactNode\n  description?: ReactNode\n  align?: \"start\" | \"center\"\n  className?: string\n}) {\n  return (\n    <div\n      data-slot=\"deck-header\"\n      className={cn(\"flex flex-col gap-4\", align === \"center\" && \"items-center text-center\", className)}\n    >\n      {eyebrow ? <p className=\"text-label-md text-sail-text\">{eyebrow}</p> : null}\n      <h2 className=\"max-w-3xl font-display text-headline-md text-primary sm:text-headline-lg\">{title}</h2>\n      {description ? <p className=\"max-w-[60ch] text-body-lg text-secondary\">{description}</p> : null}\n    </div>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "components/blocks/deck-section.tsx"
+    }
+  ],
+  "categories": [
+    "deck"
+  ],
+  "type": "registry:component"
+}

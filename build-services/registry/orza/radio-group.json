@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "radio-group",
+  "title": "Radio Group",
+  "author": "nios-x <https://github.com/nios-x>",
+  "description": "One choice from a short list, as dots or as cards with a description, built on Radix Radio Group.",
+  "dependencies": [
+    "radix-ui"
+  ],
+  "registryDependencies": [
+    "@orza/theme",
+    "@orza/utils"
+  ],
+  "files": [
+    {
+      "path": "registry/orza/ui/radio-group.tsx",
+      "content": "\"use client\"\n\nimport { RadioGroup as RadioGroupPrimitive } from \"radix-ui\"\nimport { useId, type ComponentProps, type ReactNode } from \"react\"\n\nimport { cn } from \"@/lib/orza-utils\"\n\n/**\n * One choice from a short list. The arrow keys move the choice, and Tab\n * leaves the group. Name it with aria-label or aria-labelledby.\n */\nexport function RadioGroup({ className, ...props }: ComponentProps<typeof RadioGroupPrimitive.Root>) {\n  return <RadioGroupPrimitive.Root data-slot=\"radio-group\" className={cn(\"grid gap-3\", className)} {...props} />\n}\n\n/** The 18px dot, chosen in orange like Checkbox. Pair it with a <label htmlFor>. */\nexport function RadioGroupItem({ className, ...props }: ComponentProps<typeof RadioGroupPrimitive.Item>) {\n  return (\n    <RadioGroupPrimitive.Item\n      data-slot=\"radio-group-item\"\n      className={cn(\n        \"peer inline-flex size-4.5 shrink-0 items-center justify-center rounded-full\",\n        \"bg-surface-overlay ring-1 ring-border-strong\",\n        \"transition-[background-color,box-shadow] duration-200 ease-standard\",\n        \"not-disabled:hover:ring-tertiary\",\n        \"data-[state=checked]:bg-sail data-[state=checked]:ring-sail\",\n        \"aria-invalid:ring-danger\",\n        \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n        \"disabled:cursor-not-allowed disabled:opacity-40\",\n        className\n      )}\n      {...props}\n    >\n      <RadioGroupPrimitive.Indicator\n        data-slot=\"radio-group-indicator\"\n        className=\"size-1.5 rounded-full bg-on-sail motion-safe:data-[state=checked]:animate-fade-in\"\n      />\n    </RadioGroupPrimitive.Item>\n  )\n}\n\n/**\n * A whole option as a card: title, a line of description, and the dot. The\n * chosen card is outlined in ink. Use it for a few options that need words,\n * such as plans or regions.\n */\nexport function RadioGroupCard({\n  title,\n  description,\n  className,\n  children,\n  ...props\n}: Omit<ComponentProps<typeof RadioGroupPrimitive.Item>, \"title\"> & {\n  title: ReactNode\n  description?: ReactNode\n}) {\n  const id = useId()\n  return (\n    <RadioGroupPrimitive.Item\n      data-slot=\"radio-group-card\"\n      aria-labelledby={`${id}-title`}\n      aria-describedby={description ? `${id}-description` : undefined}\n      className={cn(\n        \"group/radio-card relative flex w-full items-start gap-3 rounded-lg bg-surface-overlay p-4 text-left shadow-hairline\",\n        \"transition-shadow duration-150 ease-standard not-disabled:hover:shadow-[0_0_0_1px_var(--border-strong)]\",\n        \"data-[state=checked]:shadow-[0_0_0_1.5px_var(--primary)] data-[state=checked]:hover:shadow-[0_0_0_1.5px_var(--primary)]\",\n        \"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-flare\",\n        \"disabled:cursor-not-allowed disabled:opacity-40\",\n        className\n      )}\n      {...props}\n    >\n      <span\n        aria-hidden\n        className={cn(\n          \"mt-px inline-flex size-4.5 shrink-0 items-center justify-center rounded-full bg-surface-overlay ring-1 ring-border-strong\",\n          \"transition-[background-color,box-shadow] duration-200 ease-standard\",\n          \"group-data-[state=checked]/radio-card:bg-sail group-data-[state=checked]/radio-card:ring-sail\"\n        )}\n      >\n        <span className=\"size-1.5 rounded-full bg-on-sail opacity-0 group-data-[state=checked]/radio-card:opacity-100\" />\n      </span>\n      <span className=\"flex min-w-0 flex-1 flex-col gap-0.5\">\n        <span id={`${id}-title`} className=\"text-label-md text-primary\">\n          {title}\n        </span>\n        {description ? (\n          <span id={`${id}-description`} className=\"text-body-sm text-secondary\">\n            {description}\n          </span>\n        ) : null}\n      </span>\n      {children}\n    </RadioGroupPrimitive.Item>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "categories": [
+    "hull"
+  ],
+  "type": "registry:ui"
+}
