@@ -129,6 +129,8 @@ export interface Registry {
 	syncScript: string
 	/** The registry's base CSS, set up once per project. */
 	ensureCss(root: string): Promise<CssOutcome>
+	/** Rewrites a file's source as it is copied, after its imports (orza's token names). */
+	transform?(source: string): Promise<string>
 	tools: ChatCompletionTool[]
 	/** Items this registry has beyond its JSON copy (the Minimalist blocks); null for a name it does not have. */
 	load?(name: string): Promise<RegistryItem | null>
@@ -629,7 +631,8 @@ export async function getComponent(projectDir: string, args: { name?: unknown; p
 			for (const file of item.files ?? []) {
 				const target = targets.get(file)!
 				const absolute = insideProject(root, target)
-				const content = rewriteImports(file.content, target, (dependency) => locations.get(dependency), registry)
+				const imported = rewriteImports(file.content, target, (dependency) => locations.get(dependency), registry)
+				const content = registry.transform ? await registry.transform(imported) : imported
 				if (await exists(absolute)) {
 					// A file at a path the model picked that is not a copy of this
 					// component is the model's own: importing it under this name would lie.
@@ -659,7 +662,9 @@ export async function getComponent(projectDir: string, args: { name?: unknown; p
 		const notes = [
 			"All components accept className.",
 			`The import path is as seen from src/pages/; from a deeper folder add one "../" per level.`,
-			css.added
+			css.added && registry.name === "orza"
+				? `orza's theme was added once to ${GLOBAL_CSS} in a marked block. Its colours are the site's palette under orza's names (${ORZA_CSS_FILE}); orza components use bg-orza-*, text-orza-* classes, so they never clash with the site's own tokens.`
+				: css.added
 				? `shadcn's base CSS was added once to ${GLOBAL_CSS} in a marked block. Colour tokens the site lacked (${css.tokens.join(", ")}) are in ${THEME_CSS_FILE}, as aliases of the site palette where it has a match; change the values there to match your design.`
 				: "",
 			skipped.includes(target) ? `${target} was already in the project and was left as it is.` : "",
@@ -743,13 +748,13 @@ export const ORZA_TOOL_DEFINITIONS: ChatCompletionTool[] = [
 ]
 
 /**
- * The orza site's section, appended to the orza page rules (lib/orza.ts).
- * Stronger than the shadcn one: an orza site is orza throughout, so writing a
- * piece orza has is a mistake, not a choice.
+ * The appended system-prompt section for the orza design mode: the shadcn
+ * mode's, with orza's components, and stronger. "Only orza components" means
+ * orza's button, badge and inputs too, not the site kit's.
  */
 export const ORZA_TOOLS_PROMPT = `--- ORZA COMPONENT TOOLS ---
 
-You have access to \`list_components\` and \`get_component\`. They give you orza's components, and this site is built strictly from orza: when the page needs a piece orza offers (dialog, select, tabs, accordion, dropdown menu, sheet, popover, tooltip, switch, checkbox, radio group, slider, segmented control, table, toast, avatar, progress, alert, empty state, marquee, reveal, number ticker, bento grid, spotlight card, a shader backdrop such as aurora or silk, ...), call get_component for it instead of writing your own. The file is added to the project automatically: never output its code and never change it. Import it with the returned import line and adjust it through its props and className. Blocks (horizon-hero, deck-section, features, pricing) come with sample copy for a different product: always pass this site's own content through their props (title, description, features, plans, eyebrow). Button, Badge, Input, Textarea and Field are already in the project (listed above); get_component for them only returns their import line.`
+You have access to \`list_components\` and \`get_component\`. They give you orza's components, and this site uses orza's components only: for every UI component orza offers (button, badge, input, textarea, field, select, checkbox, switch, slider, radio group, segmented control, tabs, accordion, dialog, sheet, popover, dropdown menu, tooltip, table, toast, avatar, progress, alert, empty state, marquee, reveal, number ticker, bento grid, spotlight card, a shader backdrop such as aurora or silk, ...), call get_component and use orza's instead of the kit's Button, Badge or Input, and instead of writing your own. The file is added to the project automatically: never output its code and never change it. Import it with the returned import line and adjust it with its props and className. orza components style themselves from the site's palette; around them, keep using the site's design tokens. Blocks (horizon-hero, deck-section, features, pricing) come with sample copy for a different product: always pass this site's own content through their props (title, description, features, plans, eyebrow).`
 
 /**
  * The two tools for one project, from one registry. `onWritten` hears about
@@ -796,6 +801,134 @@ export const SHADCN: Registry = {
 	tools: COMPONENT_TOOL_DEFINITIONS,
 }
 
+// ── orza's theme ────────────────────────────────────────────────────────────
+
+/**
+ * orza's theme reuses names a site already defines with other meanings: its
+ * `primary` is the main text colour, `secondary` grey text, and it has its own
+ * `background` and `border`. So every copied orza file has its theme
+ * variables renamed --orza-<name> and its colour classes bg-orza-<name>,
+ * text-orza-<name>, ..., and src/components/orza/orza.css defines them from
+ * the site's palette: orza components wear the site's colours and fonts and
+ * never restyle the site's own pages. Status colours, shaders, the type
+ * scale, shadows and motion stay orza's.
+ */
+export const ORZA_CSS_FILE = `${ORZA_DIR}/orza.css`
+export const ORZA_CSS_MARKER = "/* orza theme (added by get_component) */"
+
+interface OrzaTheme {
+	cssVars: { theme: Record<string, string> }
+	css: Record<string, Record<string, unknown>>
+}
+
+const orzaTheme = () => readRegistryJson<OrzaTheme>(ORZA, "theme.json")
+
+/** The theme's variable and colour names, longest first so primary-hover is matched before primary. */
+export async function orzaTokens(): Promise<{ vars: string[]; colors: string[] }> {
+	const theme = await orzaTheme()
+	const longest = (list: string[]) => [...new Set(list)].sort((a, b) => b.length - a.length)
+	return {
+		vars: longest(Object.keys({ ...theme.css[":root"], ...theme.css[".dark"] }).filter((key) => key.startsWith("--")).map((key) => key.slice(2))),
+		colors: longest(Object.keys(theme.cssVars.theme).filter((key) => key.startsWith("color-")).map((key) => key.slice(6))),
+	}
+}
+
+/** Utilities that take a colour, as orza's components use them. */
+const COLOR_UTILITIES = "ring-offset|bg|text|border|outline|ring|fill|stroke|decoration|from|via|to|divide|placeholder|caret|accent|shadow"
+
+/** One file with orza's theme names moved to --orza-* and *-orza-*. Nothing else changes. */
+export function namespaceOrza(source: string, tokens: { vars: string[]; colors: string[] }): string {
+	const vars = new RegExp(`--(${tokens.vars.join("|")})(?![\\w-])`, "g")
+	const utilities = new RegExp(`(?<![\\w-])(${COLOR_UTILITIES})-(${tokens.colors.join("|")})(?![\\w-])`, "g")
+	return source.replace(vars, "--orza-$1").replace(utilities, "$1-orza-$2")
+}
+
+function cssBlock(selector: string, body: Record<string, unknown>, indent = ""): string {
+	const lines = Object.entries(body).map(([key, value]) =>
+		value && typeof value === "object" ? cssBlock(key, value as Record<string, unknown>, `${indent}\t`) : `${indent}\t${key}: ${value};`)
+	return `${indent}${selector} {\n${lines.join("\n")}\n${indent}}`
+}
+
+/** orza.css for a site in `mode`: the theme under orza-* names, its colours drawn from the site's palette. */
+export async function orzaCss(mode: "light" | "dark"): Promise<string> {
+	const theme = await orzaTheme()
+	const tokens = await orzaTokens()
+	const ns = (value: string) => namespaceOrza(value, tokens)
+	const lightStock = theme.css[":root"] as Record<string, string>
+	const darkStock = { ...lightStock, ...(theme.css[".dark"] as Record<string, string>) }
+	const stock = mode === "dark" ? darkStock : lightStock
+	const site = (token: string, fallback: string) => `var(--color-${token}, ${stock[`--${fallback}`]})`
+	const mix = (a: string, share: number, b: string) => `color-mix(in srgb, ${a} ${share}%, ${b})`
+	const fg = site("foreground", "primary")
+	// orza's role ← the site's palette. Its primary is ink (the foreground), its sail the one accent hue (the site's primary), its flare the focus ring.
+	const fromSite: Record<string, string> = {
+		"background": site("background", "background"),
+		"surface": site("card", "surface"),
+		"surface-raised": site("muted", "surface-raised"),
+		"surface-overlay": site("card", "surface-overlay"),
+		"border": site("border", "border"),
+		"border-strong": mix(site("border", "border"), 70, fg),
+		"primary": fg,
+		"primary-hover": mix(fg, 85, site("background", "background")),
+		"on-primary": site("background", "on-primary"),
+		"secondary": site("muted-foreground", "secondary"),
+		"tertiary": site("muted-foreground", "tertiary"),
+		"flare": site("ring", "flare"),
+		"flare-hover": mix(site("ring", "flare"), 85, fg),
+		"flare-muted": mix(site("ring", "flare"), 8, "transparent"),
+		"on-flare": site("primary-foreground", "on-flare"),
+		"sail": site("primary", "sail"),
+		"on-sail": site("primary-foreground", "on-sail"),
+		"sail-text": mix(site("primary", "sail"), 75, fg),
+		"sail-muted": mix(site("primary", "sail"), mode === "dark" ? 20 : 12, "transparent"),
+		"sail-inverse": site("primary", "sail-inverse"),
+	}
+	const vars = (values: Record<string, string>, overrides: Record<string, string>) => Object.fromEntries(
+		Object.entries(values).filter(([key]) => key.startsWith("--")).map(([key, value]) => [ns(key), overrides[key.slice(2)] ?? ns(value)])
+	)
+	// orza's own dark islands (class="dark" inside a component): orza's ink, the site's accent; on a dark site, the site itself.
+	const accent = { sail: fromSite.sail!, "on-sail": fromSite["on-sail"]!, "sail-inverse": fromSite["sail-inverse"]! }
+	const themeEntries = Object.entries(theme.cssVars.theme).flatMap(([key, value]): Array<[string, string]> => {
+		if (key.startsWith("color-")) return [[`--color-orza-${key.slice(6)}`, `var(--orza-${key.slice(6)})`]]
+		// The site's radius scale and fonts stay the site's; Geist and Instrument Serif never arrive.
+		if (key.startsWith("radius-") || key.startsWith("font-")) return []
+		return [[`--${key}`, ns(value)]]
+	})
+	const keyframes = Object.entries(theme.css).filter(([selector]) => selector.startsWith("@keyframes"))
+		.map(([selector, body]) => cssBlock(selector, JSON.parse(ns(JSON.stringify(body))) as Record<string, unknown>))
+	return [
+		`/* orza's theme for the orza components, added by get_component. Colours are
+   the site's palette in src/index.css under orza's names (orza's primary is
+   ink, its sail the accent hue, its flare the focus ring); status colours,
+   shaders, the type scale, shadows and motion are orza's. Change a value here
+   to restyle every orza component; the site's own pages never read these. */`,
+		cssBlock(":root", vars(stock, fromSite)),
+		cssBlock(".dark", { ...vars(darkStock, mode === "dark" ? fromSite : accent), "color-scheme": "dark" }),
+		cssBlock("@theme inline", { ...Object.fromEntries(themeEntries), "--font-display": "var(--font-heading, ui-sans-serif, system-ui, sans-serif)" }),
+		...keyframes,
+	].join("\n\n") + "\n"
+}
+
+/** orza's theme, once per project: its own file, pulled in by one marked block after the Tailwind import. */
+async function ensureOrzaCss(root: string): Promise<CssOutcome> {
+	const globalFile = path.join(root, GLOBAL_CSS)
+	const siteCss = await fs.readFile(globalFile, "utf-8").catch(() => null)
+	if (siteCss === null || siteCss.includes(ORZA_CSS_MARKER)) return { added: false, files: [], tokens: [] }
+	const files: string[] = []
+	if (!(await exists(path.join(root, ORZA_CSS_FILE)))) {
+		await fs.mkdir(path.join(root, ORZA_DIR), { recursive: true })
+		await fs.writeFile(path.join(root, ORZA_CSS_FILE), await orzaCss(await siteMode(root, siteCss)), "utf-8")
+		files.push(ORZA_CSS_FILE)
+	}
+	const lines = siteCss.split("\n")
+	let after = lines.findIndex((line) => /^\s*@import\s+["']tailwindcss["']/.test(line))
+	if (after === -1) after = lines.reduce((last, line, index) => (/^\s*@import\b/.test(line) ? index : last), -1)
+	lines.splice(after + 1, 0, `${ORZA_CSS_MARKER}\n@import "${relativeSpecifier(GLOBAL_CSS, ORZA_CSS_FILE)}";`)
+	await fs.writeFile(globalFile, lines.join("\n"), "utf-8")
+	files.push(GLOBAL_CSS)
+	return { added: true, files, tokens: [] }
+}
+
 export const ORZA: Registry = {
 	name: "orza",
 	dir: ORZA_REGISTRY_DIR,
@@ -803,8 +936,8 @@ export const ORZA: Registry = {
 	alias: ORZA_ALIAS,
 	// @/lib/orza-utils is the "utils" item; ui items and blocks are named after their file.
 	itemFor: (base) => base.replace(/^orza-/, ""),
-	// Every item lists @orza/theme. The theme is CSS, which the site's own
-	// src/index.css already holds (lib/orza.ts), so it has nothing to copy.
+	// Every item lists @orza/theme. The theme is CSS, which ensureOrzaCss
+	// writes once (src/components/orza/orza.css), so it has nothing to copy.
 	dependency: (spec) => {
 		const name = spec.replace(/^@orza\//, "")
 		return name === "theme" ? null : name
@@ -815,6 +948,7 @@ export const ORZA: Registry = {
 			: `${ORZA_DIR}/${fileName}`,
 	basePackages: [],
 	syncScript: "scripts/sync-orza-registry.ts",
-	ensureCss: async () => ({ added: false, files: [], tokens: [] }),
+	ensureCss: ensureOrzaCss,
 	tools: ORZA_TOOL_DEFINITIONS,
+	transform: async (source) => namespaceOrza(source, await orzaTokens()),
 }

@@ -1,7 +1,7 @@
 import fs from "node:fs/promises"
 import path from "node:path"
 import { complete, completeWithTools } from "./ai.ts"
-import { COMPONENT_TOOLS_PROMPT, componentToolSet, resolveComponentMode, type ComponentMode } from "./components.ts"
+import { COMPONENT_TOOLS_PROMPT, ORZA, ORZA_TOOLS_PROMPT, componentToolSet, resolveComponentMode, type ComponentMode } from "./components.ts"
 import { addMissingRegistryImports, blockToolSet } from "./blocks.ts"
 import { isMinimalSite } from "./minimal.ts"
 import { minimalPageBrief, minimalPageSystemPrompt } from "./minimal-site.ts"
@@ -249,6 +249,7 @@ async function writePage(projectDir: string, plan: AppPlan, page: PagePlan, brie
 	}
 	const ask = (user: string, label: string) =>
 		mode === "shadcn" ? completeWithTools({ system: `${system}\n\n${COMPONENT_TOOLS_PROMPT}`, user, label, tools: componentToolSet(projectDir, claim) })
+			: mode === "orza" ? completeWithTools({ system: `${system}\n\n${ORZA_TOOLS_PROMPT}`, user, label, tools: componentToolSet(projectDir, claim, ORZA) })
 			: mode === "minimalist" ? completeWithTools({ system, user, label, tools: blockToolSet(projectDir, claim) })
 			: complete({ system, user, label })
 

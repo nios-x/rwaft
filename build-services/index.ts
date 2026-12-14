@@ -1051,7 +1051,6 @@ const createApp = async (projectDir: string, prompt: string, requested?: Compone
 
 const planAndWrite = async (projectDir: string, prompt: string, mode: ComponentMode) => {
 	if (mode === "minimalist") return planAndWriteMinimal(projectDir, prompt)
-	const componentTools = mode === "shadcn"
 	// 1. Plan: pages and the design schema, in one call. It needs no files, so
 	//    it runs while npm installs the scaffold instead of after it.
 	jobLog("Planning your app: pages, colours and fonts…")
@@ -1066,7 +1065,8 @@ const planAndWrite = async (projectDir: string, prompt: string, mode: ComponentM
 
 	// 3. Pages: one call per page, in parallel, against the same design schema.
 	jobLog("Asking the AI to write your application...")
-	const files = await generatePages(projectDir, plan, prompt, { componentTools })
+	// Off, shadcn (its components on the planner's design) or orza (orza's components only, on the same).
+	const files = await generatePages(projectDir, plan, prompt, { components: mode })
 	jobLog(`AI wrote ${files.length} files across ${plan.pages.length} page${plan.pages.length === 1 ? "" : "s"}`)
 	return plan
 }

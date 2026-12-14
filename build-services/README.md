@@ -49,6 +49,7 @@ Each new app chooses its design system. The console's **Design** choice
 |---|---|
 | `minimalist` (default) | The locked neutral design system below, built from blocks |
 | `shadcn` | The planner's own fonts and palette, with shadcn/ui components (next section) |
+| `orza` | The same, with orza's components only (orza.rwaft.live, pinned in `registry/orza/`) |
 | `off` | The planner's design, every component written by the model (older clients' `componentTools: false`) |
 
 A job without a choice gets `COMPONENT_MODE`, then the older
@@ -102,6 +103,25 @@ RUN_INTEGRATION=1 bun test lib/blocks.integration.test.ts lib/minimal-site.integ
 
 The worker images cache `registry/blocks/prefetch/package.json` next to the
 shadcn packages (see Offline installs below).
+
+## orza
+
+The `orza` mode is the shadcn mode with orza's registry: the page writer gets
+`list_components` and `get_component` over `registry/orza/` and a prompt asking
+for orza's component wherever orza has one, its button, badge and inputs
+included. Files land in `src/components/orza/` (blocks in `blocks/`, libs in
+`src/lib/orza-*.ts`).
+
+orza's theme reuses names the site defines with other meanings (its `primary`
+is ink, `secondary` grey text), so every copied file has its theme variables
+renamed `--orza-*` and its colour classes `bg-orza-*`, `text-orza-*`, ... The
+first call adds `src/components/orza/orza.css`, imported once from
+`src/index.css` in a marked block: orza's colours come from the site's palette
+(ink is the foreground, the accent `sail` is the site's primary, `flare` the
+focus ring), while status colours, shaders, the type scale, shadows and motion
+stay orza's. The site's radius and fonts are untouched. To update the copy:
+`bun scripts/sync-orza-registry.ts`. Tests: `bun test lib/orza.test.ts`,
+`RUN_INTEGRATION=1 bun test lib/orza.integration.test.ts`.
 
 ## Component tools (shadcn/ui)
 

@@ -813,7 +813,7 @@ app.post(
 // ── Generate an app from a prompt ───────────────────────────────────────────
 
 /** Design choices a new app may ask for (build-services/lib/components.ts ComponentMode). */
-const COMPONENT_MODES = ["minimalist", "shadcn", "off"]
+const COMPONENT_MODES = ["minimalist", "shadcn", "orza", "off"]
 
 app.post(
 	"/prompt",
@@ -827,7 +827,7 @@ app.post(
 			return
 		}
 		// The console's design choice for a new app: "minimalist" (the locked
-		// neutral system and its blocks), "shadcn" (shadcn/ui components on
+		// neutral system and its blocks), "shadcn" or "orza" (that library's components on
 		// the planner's design) or "off". componentTools is the older boolean
 		// form (true is shadcn). Left out, the worker decides (Minimalist).
 		if (body.components !== undefined && !COMPONENT_MODES.includes(body.components as string)) {

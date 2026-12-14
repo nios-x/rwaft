@@ -48,6 +48,13 @@ RUN cd /tmp/minimalist-prefetch \
     && npm install --include=dev --legacy-peer-deps --ignore-scripts --no-audit --no-fund --loglevel=warn --cache /home/bun/.npm \
     && rm -rf /tmp/minimalist-prefetch
 
+# The orza design mode's packages (motion beside what shadcn's already cache),
+# written by scripts/sync-orza-registry.ts.
+COPY build-services/registry/orza/prefetch/package.json /tmp/orza-prefetch/package.json
+RUN cd /tmp/orza-prefetch \
+    && npm install --include=dev --legacy-peer-deps --ignore-scripts --no-audit --no-fund --loglevel=warn --cache /home/bun/.npm \
+    && rm -rf /tmp/orza-prefetch
+
 WORKDIR /app
 COPY build-services ./build-services
 
