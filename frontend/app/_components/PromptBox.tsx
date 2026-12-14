@@ -5,6 +5,7 @@ import type { BuildKind } from "../../lib/stages"
 import type { RepoBranches } from "../../lib/useRepoBranches"
 import { BranchPicker } from "./BranchPicker"
 import { GitHubIcon, LockIcon, PullRequestIcon, RepoIcon, SendIcon, SparkIcon } from "./Icons"
+import type { ComponentMode } from "../../lib/useComponentMode"
 
 /** The pull request tab's fields, beyond the description in the main box. */
 export interface PullRequestFields {
@@ -48,8 +49,8 @@ export interface PromptBoxProps {
 	pr: PullRequestFields
 	/** Progress shown under the box, e.g. while GitHub's consent window is open. */
 	notice: ReactNode | null
-	/** The "Use shadcn" toggle; offered for a new app only (a change never pulls components). */
-	components: { available: boolean; on: boolean; set: (on: boolean) => void }
+	/** The design choice; offered for a new app only (a change keeps the app's own). */
+	components: { available: boolean; mode: ComponentMode; set: (mode: ComponentMode) => void }
 }
 
 const PLACEHOLDERS: Record<BuildKind, string> = {
@@ -100,6 +101,11 @@ export function PromptBox(props: PromptBoxProps & { size: "hero" | "compact"; pl
 			<input type="checkbox" checked={checked} onChange={(event) => set(event.target.checked)} disabled={submitting} />
 			<span>{label}</span>
 		</label>
+	)
+	const designOption = (value: ComponentMode, label: string, title: string) => (
+		<button type="button" role="radio" aria-checked={components.mode === value} title={title} onClick={() => components.set(value)} disabled={submitting}>
+			{label}
+		</button>
 	)
 	const checksBox = checkbox("Fix failing checks", pr.watchChecks, pr.setWatchChecks,
 		"After the pull request opens, rwaft watches its CI and pushes fixes for failing checks. GitHub access stays on until the checks finish.")
@@ -165,8 +171,11 @@ export function PromptBox(props: PromptBoxProps & { size: "hero" | "compact"; pl
 					{mode === "pr" && pullRequestFields}
 					{mode === "prompt" && components.available && (
 						<div className="prompt-options">
-							{checkbox("Use shadcn", components.on, components.set,
-								"On: the AI uses ready-made shadcn/ui components (dialogs, selects, tabs, calendars…) instead of writing them itself. Off: it writes every component itself, as before.")}
+							<div className="design-choice" role="radiogroup" aria-label="Design">
+								<span className="design-choice-label" aria-hidden="true">Design</span>
+								{designOption("minimalist", "Minimalist", "A clean, neutral design every time: shadcn/ui on Geist with one accent colour, built from ready-made sections. Your app's identity comes from its content.")}
+								{designOption("shadcn", "shadcn", "The AI picks fonts and colours for your app and uses ready-made shadcn/ui components (dialogs, selects, tabs, calendars…).")}
+							</div>
 						</div>
 					)}
 					<label className="sr-only" htmlFor={`prompt-${size}`}>{LABELS[mode]}</label>

@@ -40,12 +40,74 @@ Edit them freely, but keep them honest about the scaffold: each one ends with a
 section describing what is actually installed and which files are off limits.
 Guidance that contradicts the scaffold costs a build.
 
+## Design modes
+
+Each new app chooses its design system. The console's **Design** choice
+(Minimalist by default, remembered by the browser) is sent as `components`:
+
+| Mode | What the site gets |
+|---|---|
+| `minimalist` (default) | The locked neutral design system below, built from blocks |
+| `shadcn` | The planner's own fonts and palette, with shadcn/ui components (next section) |
+| `off` | The planner's design, every component written by the model (older clients' `componentTools: false`) |
+
+A job without a choice gets `COMPONENT_MODE`, then the older
+`ENABLE_COMPONENT_TOOLS=true` (shadcn), then Minimalist. Follow-up changes keep
+the site's own mode: a Minimalist site is one with a `design.json`.
+
+## Minimalist
+
+Every Minimalist site wears the same neutral shadcn/Vercel look; its identity
+comes from its content. Instrument Serif and every other font but Geist are
+out, and so are colours other than one brand hue and the status colours.
+
+- **Plan** (`lib/minimal-site.ts`): one call chooses pages, the blocks each
+  page is built from (with their content), nav labels a visitor would click,
+  and `design.json`: `mode` (light, dark, system), `brand` (`hue` 0–360 or
+  null, `use` none, accent or primary), `density` (compact, comfortable),
+  `blocks`. Layouts are `site` (navbar and footer), `app` (sidebar shell) and
+  `bare` (a game or tool on the whole screen).
+- **Locked theme** (`lib/minimal.ts`): `src/index.css` is shadcn's neutral
+  base on Tailwind v4, Geist and Geist Mono from fontsource (no Google Fonts),
+  `--brand` from the hue (`oklch(0.55 0.2 h)`, dark `oklch(0.7 0.17 h)`), the
+  `bg-grid` and `bg-brand-fade` backdrops. It is written again from
+  `design.json` before every build, so no edit to it survives.
+- **Blocks** (`lib/blocks.ts`, `registry/blocks/`): 31 page sections written
+  once from shadcn primitives and token classes, taking their content as
+  props. The planned ones are copied in before the pages are written; the page
+  writer also has `list_blocks`, `add_block`, `list_components` and
+  `get_component`. Primitives live at shadcn's own `src/components/ui/`.
+- **Page rules**: the old styling guidance is not sent; the prompt ends with
+  the fixed design section, after the tool descriptions.
+- **Images**: `<ItemImage src={photo("stoneware teapot")} icon={CupSoda} />`.
+  Before the build each `photo()` name is searched on Pexels by that name
+  (`lib/photos.ts`); no key or no match shows a muted box with the item's icon.
+- **Design lint** (`lib/designlint.ts`): raw colours, arbitrary values, font
+  overrides, banned fonts, glow, random images (errors); emoji, banned copy
+  words, internal nav labels (warnings); `design.json`'s schema. Errors go back
+  to the model as up to `DESIGN_FIX_TURNS` (2) fix-up turns per file, then the
+  build proceeds and the rest is logged as `[design-lint] review`. A line opts
+  out with `// design-lint-ignore <rule>`. As JSON:
+
+```bash
+bun scripts/design-lint.ts <projectDir>
+```
+
+**Tests.**
+
+```bash
+bun test lib/minimal.test.ts lib/minimal-site.test.ts lib/blocks.test.ts lib/designlint.test.ts
+RUN_INTEGRATION=1 bun test lib/blocks.integration.test.ts lib/minimal-site.integration.test.ts   # installs and builds
+```
+
+The worker images cache `registry/blocks/prefetch/package.json` next to the
+shadcn packages (see Offline installs below).
+
 ## Component tools (shadcn/ui)
 
-Each build decides for itself. The console's **Use shadcn** checkbox (next to
-"Describe an app"; off by default and remembered by the browser) is sent with a
-new app as `componentTools`. A job without the field (an older client, or one
-queued before a deploy) falls back to `ENABLE_COMPONENT_TOOLS`. With the tools
+Each build decides for itself: this is the `shadcn` design mode (above). Older
+clients send `componentTools: true`. A job without a choice falls back to
+`COMPONENT_MODE` and `ENABLE_COMPONENT_TOOLS`. With the tools
 on, each page call (`lib/pages.ts`) gets two tools (`lib/components.ts`) and an
 appended prompt section asking it to use them for standard primitives (dialog,
 select, tabs, ...) instead of writing its own. Comparison runs showed that when

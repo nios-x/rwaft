@@ -30,7 +30,8 @@ import { releaseJobState } from "./lib/tools.ts"
 import { planApp, type AppPlan } from "./lib/plan.ts"
 import { writeFoundation } from "./lib/foundation.ts"
 import { generatePages, repairFromBuildFailure } from "./lib/pages.ts"
-import { releaseComponentState, resolveComponentTools } from "./lib/components.ts"
+import { isComponentMode, releaseComponentState, resolveComponentMode, type ComponentMode } from "./lib/components.ts"
+import { planMinimalApp, writeMinimalFoundation } from "./lib/minimal-site.ts"
 import { describeMetrics, newMetrics, withMetrics } from "./lib/metrics.ts"
 import {
 	runWithJobContext,
@@ -47,6 +48,7 @@ import { restoreSourceSnapshot, saveSourceSnapshot } from "./lib/source.ts"
 import { resolvePhotos } from "./lib/photos.ts"
 import { editApp } from "./lib/edit.ts"
 import { stripBannedFonts } from "./lib/fonts.ts"
+import { isMinimalSite, writeMinimalTheme } from "./lib/minimal.ts"
 import { openPullRequest, updatePullRequest, type PullRequestRef, type PullRequestResult } from "./lib/pr.ts"
 import { nudgeWatcher, startWatching, watchChecksForever } from "./lib/ci.ts"
 import { GitHubClient, canHandlePullRequests, openToken, revokeToken } from "./lib/github.ts"
@@ -113,7 +115,9 @@ interface JobPayload {
 	prompt?: string
 	/** A prompt job that changes this earlier build instead of starting a new app. */
 	baseId?: string
-	/** A new app: let the page writer pull shadcn components (lib/components.ts). Unset: ENABLE_COMPONENT_TOOLS decides. */
+	/** A new app's design system and components (lib/components.ts ComponentMode). Unset: COMPONENT_MODE decides, then Minimalist. */
+	components?: ComponentMode
+	/** The older boolean form, from jobs queued before `components`: true is shadcn, false is off. */
 	componentTools?: boolean
 	/** A pull request job's target repository. */
 	repo?: { owner: string; name: string }
@@ -504,6 +508,10 @@ const normalizeGeneratedProject = async (projectDir: string) => {
 	// older kept site brought them in.
 	await stripBannedFonts(projectDir)
 
+	// A Minimalist site's theme is locked: written again from design.json, so
+	// no page, change or repair can have changed it (lib/minimal.ts).
+	if (await isMinimalSite(projectDir)) await writeMinimalTheme(projectDir)
+
 	// Surfaced early because the build only reports the first unresolved import,
 	// so without this the log makes a five-package omission look like one.
 	const undeclared = await findUndeclaredImports(projectDir)
@@ -854,6 +862,7 @@ function parsePayload(raw: string, label: string): JobPayload | null {
 			url: parsed.url,
 			prompt: parsed.prompt,
 			baseId: typeof parsed.baseId === "string" && /^[a-z0-9]{8}$/.test(parsed.baseId) ? parsed.baseId : undefined,
+			components: isComponentMode(parsed.components) ? parsed.components : undefined,
 			componentTools: typeof parsed.componentTools === "boolean" ? parsed.componentTools : undefined,
 			repo: typeof parsed.repo?.owner === "string" && typeof parsed.repo?.name === "string"
 				&& /^[A-Za-z0-9-]{1,39}$/.test(parsed.repo.owner) && /^[A-Za-z0-9._-]{1,100}$/.test(parsed.repo.name)
@@ -1021,26 +1030,28 @@ const deployWorker = () => pump("deploy", "deploy", DEPLOY_QUEUE, DEPLOY_PROCESS
 })
 
 /**
- * A new app from a prompt: plan, foundation, then every page. `componentTools`
- * is the request's choice (the console's toggle); without one the worker's
- * ENABLE_COMPONENT_TOOLS decides.
+ * A new app from a prompt: plan, foundation, then every page. `requested` is
+ * the request's choice (the console's design choice); without one the worker's
+ * COMPONENT_MODE decides, then Minimalist.
  */
-const createApp = async (projectDir: string, prompt: string, requested?: boolean) => {
+const createApp = async (projectDir: string, prompt: string, requested?: ComponentMode | boolean) => {
 	await scaffoldViteProject(projectDir, { install: false })
 
 	// Tokens and component-tool use for everything up to the build, in one log
 	// line, logged even when a step fails.
-	const componentTools = resolveComponentTools(requested)
-	const metrics = newMetrics(componentTools)
+	const mode = resolveComponentMode(requested)
+	const metrics = newMetrics(mode !== "off", mode === "shadcn" || mode === "off" ? undefined : mode)
 	try {
-		const plan = await withMetrics(metrics, () => planAndWrite(projectDir, prompt, componentTools))
+		const plan = await withMetrics(metrics, () => planAndWrite(projectDir, prompt, mode))
 		return { plan: plan as AppPlan | undefined, history: [prompt] }
 	} finally {
 		jobLog(describeMetrics(metrics))
 	}
 }
 
-const planAndWrite = async (projectDir: string, prompt: string, componentTools: boolean) => {
+const planAndWrite = async (projectDir: string, prompt: string, mode: ComponentMode) => {
+	if (mode === "minimalist") return planAndWriteMinimal(projectDir, prompt)
+	const componentTools = mode === "shadcn"
 	// 1. Plan: pages and the design schema, in one call. It needs no files, so
 	//    it runs while npm installs the scaffold instead of after it.
 	jobLog("Planning your app: pages, colours and fonts…")
@@ -1056,6 +1067,28 @@ const planAndWrite = async (projectDir: string, prompt: string, componentTools: 
 	// 3. Pages: one call per page, in parallel, against the same design schema.
 	jobLog("Asking the AI to write your application...")
 	const files = await generatePages(projectDir, plan, prompt, { componentTools })
+	jobLog(`AI wrote ${files.length} files across ${plan.pages.length} page${plan.pages.length === 1 ? "" : "s"}`)
+	return plan
+}
+
+/**
+ * A Minimalist app (lib/minimal-site.ts): the plan chooses pages, blocks and
+ * design.json, never fonts or colours; the foundation is the locked theme, a
+ * layout built from blocks and the planned blocks copied in; then the pages.
+ */
+const planAndWriteMinimal = async (projectDir: string, prompt: string) => {
+	jobLog("Planning your app: pages and the blocks each one is built from…")
+	const [plan] = await Promise.all([
+		planMinimalApp(prompt),
+		installDependencies(projectDir, "--legacy-peer-deps")
+	])
+	const design = plan.minimal.design
+	jobLog(`Planned ${plan.pages.length} page${plan.pages.length === 1 ? "" : "s"} (${plan.pages.map((page) => page.name).join(", ")}) · ${plan.layout} layout · ${design.mode} · brand ${design.brand.hue ?? "neutral"} · ${design.density}`)
+
+	await writeMinimalFoundation(projectDir, plan)
+
+	jobLog("Asking the AI to write your application...")
+	const files = await generatePages(projectDir, plan, prompt, { components: "minimalist" })
 	jobLog(`AI wrote ${files.length} files across ${plan.pages.length} page${plan.pages.length === 1 ? "" : "s"}`)
 	return plan
 }
@@ -1088,7 +1121,7 @@ const promptWorker = () => pump("prompt", "prompt", PROMPT_QUEUE, PROMPT_PROCESS
 
 	const { plan, history } = payload.baseId
 		? await changeApp(projectDir, payload.prompt, payload.baseId, redis)
-		: await createApp(projectDir, payload.prompt, payload.componentTools)
+		: await createApp(projectDir, payload.prompt, payload.components ?? payload.componentTools)
 
 	// Real photographs for the placeholder images, before the build bundles
 	// the source (lib/photos.ts). A no-op without PEXELS_API_KEY.

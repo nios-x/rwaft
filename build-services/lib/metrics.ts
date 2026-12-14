@@ -13,6 +13,8 @@ import { AsyncLocalStorage } from "node:async_hooks"
 
 export interface GenerationMetrics {
 	toolsEnabled: boolean
+	/** Whose tools, when not shadcn's: "minimalist" (blocks) or "orza". */
+	toolsLabel?: string
 	modelCalls: number
 	inputTokens: number
 	outputTokens: number
@@ -24,8 +26,8 @@ export interface GenerationMetrics {
 
 const storage = new AsyncLocalStorage<GenerationMetrics>()
 
-export function newMetrics(toolsEnabled: boolean): GenerationMetrics {
-	return { toolsEnabled, modelCalls: 0, inputTokens: 0, outputTokens: 0, listComponentsCalls: 0, getComponentCalls: 0, components: [] }
+export function newMetrics(toolsEnabled: boolean, toolsLabel?: string): GenerationMetrics {
+	return { toolsEnabled, ...(toolsLabel ? { toolsLabel } : {}), modelCalls: 0, inputTokens: 0, outputTokens: 0, listComponentsCalls: 0, getComponentCalls: 0, components: [] }
 }
 
 export function withMetrics<T>(metrics: GenerationMetrics, fn: () => Promise<T>): Promise<T> {
@@ -55,7 +57,7 @@ export function recordGetComponent(name: string | undefined): void {
 
 export function describeMetrics(metrics: GenerationMetrics): string {
 	const tools = metrics.toolsEnabled
-		? `component tools on · get_component ×${metrics.getComponentCalls}${metrics.components.length ? ` (${metrics.components.join(", ")})` : ""} · list_components ×${metrics.listComponentsCalls}`
+		? `${metrics.toolsLabel ? `${metrics.toolsLabel} ` : ""}component tools on · get_component ×${metrics.getComponentCalls}${metrics.components.length ? ` (${metrics.components.join(", ")})` : ""} · list_components ×${metrics.listComponentsCalls}`
 		: "component tools off"
 	return `[metrics] generation: ${metrics.modelCalls} model calls · ${metrics.inputTokens} in / ${metrics.outputTokens} out tokens · ${tools}`
 }

@@ -812,23 +812,33 @@ app.post(
 
 // ── Generate an app from a prompt ───────────────────────────────────────────
 
+/** Design choices a new app may ask for (build-services/lib/components.ts ComponentMode). */
+const COMPONENT_MODES = ["minimalist", "shadcn", "off"]
+
 app.post(
 	"/prompt",
 	requireAccountWhenBilling,
 	rateLimit({ name: "prompt", limit: PROMPT_RATE_LIMIT, windowSeconds: 60 * 60 }),
 	async (req, res) => {
-		const body = (req.body ?? {}) as { prompt?: unknown; from?: unknown; componentTools?: unknown }
+		const body = (req.body ?? {}) as { prompt?: unknown; from?: unknown; components?: unknown; componentTools?: unknown }
 		const prompt = typeof body.prompt === "string" ? body.prompt.trim() : ""
 		if (!prompt) {
 			res.status(400).json({ status: "failed", message: "A prompt is required" })
 			return
 		}
-		// The console's "Use shadcn" toggle: whether the worker pulls
-		// default shadcn/ui components into a new app. Left out, the worker decides.
+		// The console's design choice for a new app: "minimalist" (the locked
+		// neutral system and its blocks), "shadcn" (shadcn/ui components on
+		// the planner's design) or "off". componentTools is the older boolean
+		// form (true is shadcn). Left out, the worker decides (Minimalist).
+		if (body.components !== undefined && !COMPONENT_MODES.includes(body.components as string)) {
+			res.status(400).json({ status: "failed", message: `components must be one of ${COMPONENT_MODES.join(", ")}` })
+			return
+		}
 		if (body.componentTools !== undefined && typeof body.componentTools !== "boolean") {
 			res.status(400).json({ status: "failed", message: "componentTools must be true or false" })
 			return
 		}
+		const components = body.components as string | undefined
 		const componentTools = body.componentTools as boolean | undefined
 		if (prompt.length > MAX_PROMPT_CHARS) {
 			res.status(400).json({ status: "failed", message: `Prompt must be ${MAX_PROMPT_CHARS} characters or fewer` })
@@ -875,7 +885,7 @@ app.post(
 				userId,
 				prompt,
 				// A change edits existing code and never pulls components, so only a new app carries the choice.
-				...(baseId ? { baseId } : componentTools !== undefined ? { componentTools } : {}),
+				...(baseId ? { baseId } : components !== undefined ? { components } : componentTools !== undefined ? { componentTools } : {}),
 				deploymentUrl,
 				assetBase: assetBaseFor(id),
 				charge

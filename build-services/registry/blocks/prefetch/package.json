@@ -1,0 +1,12 @@
+{
+  "name": "minimalist-prefetch",
+  "private": true,
+  "description": "The npm packages a Minimalist site adds beyond the shadcn ones: Geist, the typography plugin and what blocks use. The worker image installs this once so they sit in its npm cache. Kept equal to MINIMAL_PACKAGES (lib/minimal.ts) and BLOCK_VERSIONS (lib/blocks.ts) by lib/blocks.test.ts.",
+  "dependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@tailwindcss/typography": "0.5.20",
+    "@tanstack/react-table": "8.21.3",
+    "tw-animate-css": "1.4.0"
+  }
+}

@@ -58,6 +58,12 @@ describe("the block library", () => {
 		}
 	})
 
+	test("the image's prefetch manifest pins exactly what a Minimalist site adds", async () => {
+		const { MINIMAL_PACKAGES } = await import("./minimal.ts")
+		const manifest = JSON.parse(await fs.readFile(path.join(import.meta.dir, "../registry/blocks/prefetch/package.json"), "utf-8")) as { dependencies: Record<string, string> }
+		expect(manifest.dependencies).toEqual({ ...MINIMAL_PACKAGES, ...BLOCK_VERSIONS })
+	})
+
 	test("exportedTypes keeps multi-line unions whole", () => {
 		const source = `import x from "y"\n\nexport type Field =\n\t| { type: "a"; name: string }\n\t| { type: "b" }\n\nexport interface Props {\n\t/** A note (with a bracket). */\n\tfields: Field[]\n}\n\nexport function F() {}\n`
 		expect(exportedTypes(source)).toBe(`export type Field =\n\t| { type: "a"; name: string }\n\t| { type: "b" }\n\nexport interface Props {\n\t/** A note (with a bracket). */\n\tfields: Field[]\n}`)

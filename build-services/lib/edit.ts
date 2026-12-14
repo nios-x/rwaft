@@ -3,7 +3,11 @@ import path from "node:path"
 import { complete } from "./ai.ts"
 import { jobLog } from "./joblog.ts"
 import { KIT_REFERENCE } from "./foundation.ts"
-import { fixIconImports, parseFiles, repairFile, syntaxProblem } from "./pages.ts"
+import { fixDesignLint, fixIconImports, parseFiles, repairFile, syntaxProblem } from "./pages.ts"
+import { addMissingRegistryImports, blockNames } from "./blocks.ts"
+import { exportedNames } from "./components.ts"
+import { DESIGN_FILE, coerceDesign, designJson, isMinimalSite, writeMinimalTheme } from "./minimal.ts"
+import { blockLibraryReference, minimalEditSystemPrompt } from "./minimal-site.ts"
 import { loadSkill } from "./skills.ts"
 import { autofixUx } from "./uxcheck.ts"
 
@@ -74,6 +78,13 @@ interface SourceFile {
 const writable = (file: string) =>
 	!file.includes("..") && file !== "src/main.tsx" && (file === "index.html" || (file.startsWith("src/") && SOURCE_FILE.test(file)))
 
+/** A Minimalist site's locked files: the theme, the primitives, the blocks and rwaft's helpers. */
+const MINIMAL_LOCKED = /^src\/(index\.css$|styles\/|components\/(ui|blocks)\/|lib\/)/
+
+/** What a change may write. A Minimalist site adds design.json and locks its registry files. */
+const writableFor = (minimal: boolean) => (file: string) =>
+	minimal ? file === DESIGN_FILE || (writable(file) && !MINIMAL_LOCKED.test(file)) : writable(file)
+
 /** Most useful first: the skeleton, then pages, then everything else, the shared kit last. */
 const rank = (file: string) =>
 	["src/App.tsx", "src/design.ts", "src/index.css", "src/components/Layout.tsx", "index.html"].includes(file) ? 0
@@ -81,23 +92,33 @@ const rank = (file: string) =>
 		: file.startsWith("src/components/ui/") ? 3
 		: 2
 
-async function readSources(projectDir: string): Promise<SourceFile[]> {
+async function readSources(projectDir: string, minimal = false): Promise<SourceFile[]> {
 	const files: SourceFile[] = []
 	const walk = async (directory: string) => {
 		for (const entry of await fs.readdir(path.join(projectDir, directory), { withFileTypes: true })) {
 			const relative = `${directory}/${entry.name}`
 			if (entry.isDirectory()) await walk(relative)
-			else if (entry.isFile() && writable(relative)) files.push({ path: relative, content: await fs.readFile(path.join(projectDir, relative), "utf-8") })
+			else if (entry.isFile() && writable(relative)) {
+				const content = await fs.readFile(path.join(projectDir, relative), "utf-8")
+				// A Minimalist site's locked files go by their exports: the change uses them, never rewrites them.
+				if (minimal && MINIMAL_LOCKED.test(relative)) {
+					if (/\.(tsx|ts)$/.test(relative)) files.push({ path: relative, content: `(locked; exports ${exportedNames(content, relative).join(", ") || "nothing"})` })
+				} else files.push({ path: relative, content })
+			}
 		}
 	}
 	await walk("src")
 	try {
 		files.push({ path: "index.html", content: await fs.readFile(path.join(projectDir, "index.html"), "utf-8") })
 	} catch { /* every scaffold has one; a missing one is restored by the build step */ }
+	if (minimal) {
+		const design = await fs.readFile(path.join(projectDir, DESIGN_FILE), "utf-8").catch(() => null)
+		if (design !== null) files.push({ path: DESIGN_FILE, content: design })
+	}
 	return files.sort((a, b) => rank(a.path) - rank(b.path) || a.path.localeCompare(b.path))
 }
 
-function editBrief(sources: SourceFile[], request: string, history: string[]): string {
+function editBrief(sources: SourceFile[], request: string, history: string[], library?: string): string {
 	let budget = MAX_SOURCE_CHARS
 	const shown = sources.map((file) => {
 		budget -= file.content.length
@@ -112,7 +133,8 @@ function editBrief(sources: SourceFile[], request: string, history: string[]): s
 		"",
 	]
 	// The request goes last, after the long context, where models weigh it most.
-	return [...earlier, "THE CURRENT FILES:", ...shown, "", `THE CHANGE TO MAKE NOW: ${request}`].join("\n")
+	const reference = library ? ["THE BLOCK LIBRARY (any of these can be imported; one not in the project yet is copied in):", library, ""] : []
+	return [...earlier, ...reference, "THE CURRENT FILES:", ...shown, "", `THE CHANGE TO MAKE NOW: ${request}`].join("\n")
 }
 
 const parseDeletes = (answer: string) =>
@@ -121,6 +143,14 @@ const parseDeletes = (answer: string) =>
 function problemsIn(file: string, content: string, truncated: boolean): string[] {
 	const problems: string[] = []
 	if (truncated) problems.push("Your answer was cut off before </file>. Return the complete file, more concisely.")
+	if (file === DESIGN_FILE) {
+		try {
+			JSON.parse(content)
+		} catch (error) {
+			problems.push(`design.json is not valid JSON: ${(error as Error).message}`)
+		}
+		return problems
+	}
 	if (file.startsWith("src/pages/") && file.endsWith(".tsx") && !/export\s+default\s+/.test(content)) {
 		problems.push("A page must have `export default function <Component>()`.")
 	}
@@ -131,12 +161,15 @@ function problemsIn(file: string, content: string, truncated: boolean): string[]
 
 /** Applies one requested change to the project on disk. Returns the files it wrote or deleted. */
 export async function editApp(projectDir: string, request: string, history: string[]): Promise<string[]> {
-	const sources = await readSources(projectDir)
+	// A Minimalist site (lib/minimal-site.ts) keeps its own rules, its locked files and its design lint.
+	const minimal = await isMinimalSite(projectDir)
+	const canWrite = writableFor(minimal)
+	const sources = await readSources(projectDir, minimal)
 	const before = new Map(sources.map((file) => [file.path, file.content]))
-	const brief = editBrief(sources, request, history)
+	const brief = editBrief(sources, request, history, minimal ? await blockLibraryReference() : undefined)
 	jobLog(`Sending the AI your app's ${sources.length} source files and the change`)
 
-	const system = await editSystemPrompt()
+	const system = minimal ? minimalEditSystemPrompt() : await editSystemPrompt()
 	let answer = await complete({ system, user: brief, label: "change" })
 	if (parseFiles(answer).length === 0 && parseDeletes(answer).length === 0) {
 		jobLog("The AI's answer had no file changes in it. Asking again", "warn")
@@ -150,8 +183,8 @@ export async function editApp(projectDir: string, request: string, history: stri
 	const written: string[] = []
 	const deleted: string[] = []
 	for (const file of parseFiles(answer)) {
-		if (!writable(file.path)) {
-			jobLog(`  Ignored ${file.path}: a change may only touch src/ and index.html`, "warn")
+		if (!canWrite(file.path)) {
+			jobLog(`  Ignored ${file.path}: ${minimal && MINIMAL_LOCKED.test(file.path) ? "it is locked by the design system" : "a change may only touch src/ and index.html"}`, "warn")
 			continue
 		}
 		let { content } = file
@@ -169,7 +202,7 @@ export async function editApp(projectDir: string, request: string, history: stri
 		}
 		// The usability check's own fixes (image sizes, transition-all, dvh, sample
 		// emails); a change gets no extra model pass, so it stays one request.
-		const polished = autofixUx(file.path, content, { prompt: request }).content
+		const polished = file.path === DESIGN_FILE ? designJson(coerceDesign(JSON.parse(content), await blockNames())) : autofixUx(file.path, content, { prompt: request, ...(minimal ? { allowEyebrow: true } : {}) }).content
 		if (polished !== content && !syntaxProblem(file.path, polished)) content = polished
 		if (before.get(file.path) === content) continue
 		const target = path.join(projectDir, file.path)
@@ -179,7 +212,7 @@ export async function editApp(projectDir: string, request: string, history: stri
 	}
 
 	for (const file of parseDeletes(answer)) {
-		if (!writable(file) || UNDELETABLE.has(file) || !before.has(file) || written.includes(file)) continue
+		if (!canWrite(file) || UNDELETABLE.has(file) || file === DESIGN_FILE || !before.has(file) || written.includes(file)) continue
 		await fs.rm(path.join(projectDir, file), { force: true })
 		deleted.push(file)
 	}
@@ -189,6 +222,12 @@ export async function editApp(projectDir: string, request: string, history: stri
 		throw new Error("The AI didn't change any files for this request. Try describing the change in more detail")
 	}
 	await fixIconImports(projectDir, written)
+	if (minimal) {
+		await addMissingRegistryImports(projectDir, written)
+		// design.json may have changed: the locked theme follows it.
+		await writeMinimalTheme(projectDir)
+		await fixDesignLint(projectDir, undefined, request, system, written.filter((file) => file.startsWith("src/")), brief)
+	}
 	jobLog(`Changed ${changed.length} file${changed.length === 1 ? "" : "s"}: ${[...written, ...deleted.map((file) => `${file} (deleted)`)].join(", ")}`, "success")
 	return changed
 }
