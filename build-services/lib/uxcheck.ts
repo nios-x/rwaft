@@ -24,6 +24,8 @@ export interface UxFinding {
 export interface UxContext {
 	/** The user's request, so content the user gave (testimonials, a phone number) isn't flagged. */
 	prompt: string
+	/** Minimalist's type scale has one mono eyebrow per section, on purpose. */
+	allowEyebrow?: boolean
 }
 
 interface Tag {
@@ -196,7 +198,7 @@ export function findUxProblems(file: string, source: string, context: UxContext)
 		findings.push({ rule: "real-phone", message: "A phone number in a real, dialable format. Remove it (and its tel: link) or replace the contact option with the email or form." })
 	}
 
-	const eyebrows = code.match(EYEBROW)?.length ?? 0
+	const eyebrows = context.allowEyebrow ? 0 : code.match(EYEBROW)?.length ?? 0
 	if (eyebrows) findings.push({ rule: "eyebrow", message: `${eyebrows} small uppercase label${eyebrows === 1 ? "" : "s"} sitting right above a heading. Delete ${eyebrows === 1 ? "it" : "them"} and let the heading speak; move any real information into the heading or the sentence below it.` })
 
 	const arrows = code.match(ARROW_ICON)?.length ?? 0

@@ -1,8 +1,12 @@
 import fs from "node:fs/promises"
 import path from "node:path"
 import { complete, completeWithTools } from "./ai.ts"
-import { COMPONENT_TOOLS_PROMPT, componentToolSet, resolveComponentTools } from "./components.ts"
-import { jobLog } from "./joblog.ts"
+import { COMPONENT_TOOLS_PROMPT, componentToolSet, resolveComponentMode, type ComponentMode } from "./components.ts"
+import { addMissingRegistryImports, blockToolSet } from "./blocks.ts"
+import { isMinimalSite } from "./minimal.ts"
+import { minimalPageBrief, minimalPageSystemPrompt } from "./minimal-site.ts"
+import { jobLog, serverLog } from "./joblog.ts"
+import { describeLint, lintProject, lintSource, type LintFinding } from "./designlint.ts"
 import { loadSkill } from "./skills.ts"
 import { KIT_REFERENCE } from "./foundation.ts"
 import type { AppPlan, PagePlan } from "./plan.ts"
@@ -147,6 +151,8 @@ const writablePath = (plan: AppPlan, page: PagePlan, file: string, claimed: Map<
 	if (file === `src/pages/${page.component}.tsx`) return true
 	if (!file.startsWith("src/") || file.includes("..") || !/\.(tsx|ts|css)$/.test(file)) return false
 	if (PROTECTED.has(file) || file.startsWith("src/components/ui/")) return false
+	// Minimalist: the blocks, the libs and the styles are locked; only the tools add to them.
+	if (plan.minimal && /^src\/(components\/blocks|lib|styles)\//.test(file)) return false
 	if (plan.pages.some((other) => other !== page && file === `src/pages/${other.component}.tsx`)) return false
 	const owner = claimed.get(file)
 	return !owner || owner === page.component
@@ -229,24 +235,22 @@ function filesFromAnswer(plan: AppPlan, page: PagePlan, answer: string, claimed:
 	return { files }
 }
 
-async function writePage(projectDir: string, plan: AppPlan, page: PagePlan, prompt: string, system: string, claimed: Map<string, string>, componentTools: boolean): Promise<string[]> {
-	const brief = pageBrief(plan, page, prompt)
+async function writePage(projectDir: string, plan: AppPlan, page: PagePlan, brief: string, system: string, claimed: Map<string, string>, mode: ComponentMode): Promise<string[]> {
 	const expected = `src/pages/${page.component}.tsx`
 	jobLog(`Writing the ${page.name} page…`)
 
-	// ENABLE_COMPONENT_TOOLS: the page call may pull shadcn components (lib/components.ts),
-	// and the prompt gains the section describing them. Files a tool writes are
-	// claimed for this page, so a page written in parallel cannot overwrite them.
-	const ask = (user: string, label: string) => componentTools
-		? completeWithTools({
-			system: `${system}\n\n${COMPONENT_TOOLS_PROMPT}`,
-			user,
-			label,
-			tools: componentToolSet(projectDir, (written) => {
-				for (const file of written) if (!claimed.has(file)) claimed.set(file, page.component)
-			}),
-		})
-		: complete({ system, user, label })
+	// shadcn: the page call may pull shadcn components (lib/components.ts), and
+	// the prompt gains the section describing them. Minimalist: the block tools
+	// (lib/blocks.ts), whose section is already in its own prompt. Files a tool
+	// writes are claimed for this page, so a page written in parallel cannot
+	// overwrite them.
+	const claim = (written: string[]) => {
+		for (const file of written) if (!claimed.has(file)) claimed.set(file, page.component)
+	}
+	const ask = (user: string, label: string) =>
+		mode === "shadcn" ? completeWithTools({ system: `${system}\n\n${COMPONENT_TOOLS_PROMPT}`, user, label, tools: componentToolSet(projectDir, claim) })
+			: mode === "minimalist" ? completeWithTools({ system, user, label, tools: blockToolSet(projectDir, claim) })
+			: complete({ system, user, label })
 
 	let { files, problem } = filesFromAnswer(plan, page, await ask(brief, `page ${page.name}`), claimed)
 	if (problem) {
@@ -377,19 +381,28 @@ const pageOwning = (plan: AppPlan | undefined, file: string) => {
 	return plan.pages.find((page) => page.component === component || file === `src/pages/${page.component}.tsx`)
 }
 
+/** A page's brief: a Minimalist plan's carries its blocks' import lines and props. */
+const briefOf = async (plan: AppPlan, page: PagePlan, prompt: string) =>
+	plan.minimal ? minimalPageBrief(plan, page, prompt) : pageBrief(plan, page, prompt)
+
 /**
- * Writes every page of the plan. Returns the files written. `componentTools`
- * is the build's choice; left out, ENABLE_COMPONENT_TOOLS decides, read per
- * generation so a comparison run can switch it.
+ * Writes every page of the plan. Returns the files written. `components` is
+ * the build's choice (`componentTools` its older boolean form); left out,
+ * COMPONENT_MODE or ENABLE_COMPONENT_TOOLS decides, read per generation so a
+ * comparison run can switch it. Minimalist needs a Minimalist plan
+ * (lib/minimal-site.ts); any other plan is written as Off.
  */
-export async function generatePages(projectDir: string, plan: AppPlan, prompt: string, options: { componentTools?: boolean } = {}): Promise<string[]> {
-	const system = await pageSystemPrompt()
+export async function generatePages(projectDir: string, plan: AppPlan, prompt: string, options: { componentTools?: boolean; components?: ComponentMode } = {}): Promise<string[]> {
+	const requested = resolveComponentMode(options.components ?? options.componentTools)
+	const mode: ComponentMode = requested === "minimalist" && !plan.minimal ? "off" : requested
+	const system = mode === "minimalist" ? minimalPageSystemPrompt() : await pageSystemPrompt()
 	const claimed = new Map<string, string>()
 	owners.set(plan, claimed)
-	const componentTools = resolveComponentTools(options.componentTools)
-	const written = (await pool(plan.pages, PAGE_CONCURRENCY, (page) => writePage(projectDir, plan, page, prompt, system, claimed, componentTools))).flat()
+	const written = (await pool(plan.pages, PAGE_CONCURRENCY, async (page) => writePage(projectDir, plan, page, await briefOf(plan, page, prompt), system, claimed, mode))).flat()
 
 	await fixIconImports(projectDir, written)
+	// Minimalist: a block or primitive a page imports without having added it is copied in.
+	if (mode === "minimalist") await addMissingRegistryImports(projectDir, written)
 
 	// A page may import a piece it promised but never wrote. Give it one chance to fix that alone.
 	const broken = await brokenImports(projectDir, written)
@@ -398,13 +411,55 @@ export async function generatePages(projectDir: string, plan: AppPlan, prompt: s
 		if (!page) continue
 		jobLog(`${file} imports ${specifiers.join(", ")}, which do not exist. Asking the AI to fix this one file`, "warn")
 		const content = await fs.readFile(path.join(projectDir, file), "utf-8")
-		const fixed = await repairFile(system, pageBrief(plan, page, prompt), file, content,
+		const fixed = await repairFile(system, await briefOf(plan, page, prompt), file, content,
 			`It imports ${specifiers.join(", ")}, which do not exist. Import only from the kit listed above or from files you include in this answer; otherwise inline the code in this file.`)
 		if (fixed && !syntaxProblem(file, fixed)) await fs.writeFile(path.join(projectDir, file), fixed, "utf-8")
 	}
 
 	await reviewUx(projectDir, plan, prompt, system, written)
+	if (mode === "minimalist") await fixDesignLint(projectDir, plan, prompt, system, written)
 	return written
+}
+
+/** Design-lint fix-up turns for a Minimalist site before the build proceeds anyway. */
+const DESIGN_FIX_TURNS = Math.max(0, Number(process.env.DESIGN_FIX_TURNS ?? 2))
+
+/**
+ * The Minimalist design lint (lib/designlint.ts) over the files the pages
+ * wrote. Every file with an error goes back to the model with its findings,
+ * warnings included, as one fix-up turn; at most two turns. A fix is kept
+ * only when it still parses, keeps the page's contract and leaves fewer
+ * errors. Errors still there after that are logged for review, and the build
+ * goes ahead.
+ */
+export async function fixDesignLint(projectDir: string, plan: AppPlan | undefined, prompt: string, system: string, files: string[], sharedBrief?: string): Promise<number> {
+	let report = await lintProject(projectDir, files)
+	for (let turn = 1; turn <= DESIGN_FIX_TURNS && report.errors > 0; turn++) {
+		const byFile = new Map<string, LintFinding[]>()
+		for (const finding of report.findings) byFile.set(finding.file, [...(byFile.get(finding.file) ?? []), finding])
+		const failing = [...byFile].filter(([, findings]) => findings.some((finding) => finding.level === "error"))
+		jobLog(`Design lint: ${report.errors} error${report.errors === 1 ? "" : "s"} in ${failing.length} file${failing.length === 1 ? "" : "s"}. Asking the AI to fix them (${turn}/${DESIGN_FIX_TURNS})`, "warn")
+		await pool(failing, PAGE_CONCURRENCY, async ([file, findings]) => {
+			const page = pageOwning(plan, file)
+			const brief = sharedBrief ?? (plan && page ? await briefOf(plan, page, prompt) : `The user asked for: ${prompt}`)
+			const content = await fs.readFile(path.join(projectDir, file), "utf-8")
+			const fixed = await repairFile(system, brief, file, content,
+				`It breaks the design system's rules. Fix each one and keep everything else as it is:\n${describeLint(findings)}`).catch(() => null)
+			if (!fixed || syntaxProblem(file, fixed)) return
+			if (page && contractProblems(page, { path: file, content: fixed, truncated: false }).length > 0) return
+			const errorsIn = (list: LintFinding[]) => list.filter((finding) => finding.level === "error").length
+			if (errorsIn(lintSource(file, fixed)) < errorsIn(findings)) await fs.writeFile(path.join(projectDir, file), fixed, "utf-8")
+		})
+		report = await lintProject(projectDir, files)
+	}
+	if (report.errors > 0) {
+		const left = report.findings.filter((finding) => finding.level === "error")
+		jobLog(`Design lint: ${left.length} error${left.length === 1 ? "" : "s"} left; building anyway (${left.slice(0, 4).map((finding) => `${finding.file}:${finding.line} ${finding.rule}`).join(", ")})`, "warn")
+		serverLog(`[design-lint] review: ${JSON.stringify(left.slice(0, 20))}`, "warn")
+	} else {
+		jobLog(`✓ Design lint passed${report.warnings ? ` (${report.warnings} warning${report.warnings === 1 ? "" : "s"})` : ""}`, "success")
+	}
+	return report.errors
 }
 
 /** Model passes per file for UI/UX findings; 0 only logs them. */
@@ -418,7 +473,8 @@ const UX_FIX_PASSES = Math.max(0, Number(process.env.UX_FIX_PASSES ?? 1))
  * page stays as it was, which already builds.
  */
 async function reviewUx(projectDir: string, plan: AppPlan, prompt: string, system: string, files: string[]): Promise<void> {
-	const context = { prompt }
+	// Minimalist's type scale has one mono eyebrow per section, on purpose.
+	const context = plan.minimal ? { prompt, allowEyebrow: true } : { prompt }
 	const automatic = new Set<string>()
 	const flagged: Array<{ file: string; content: string; findings: UxFinding[] }> = []
 
@@ -451,7 +507,7 @@ async function reviewUx(projectDir: string, plan: AppPlan, prompt: string, syste
 
 	await pool(flagged, PAGE_CONCURRENCY, async (item) => {
 		const page = pageOwning(plan, item.file)
-		const brief = page ? pageBrief(plan, page, prompt) : `The user asked for: ${prompt}`
+		const brief = page ? await briefOf(plan, page, prompt) : `The user asked for: ${prompt}`
 		let { content, findings } = item
 		for (let attempt = 1; attempt <= UX_FIX_PASSES && findings.length > 0; attempt++) {
 			const answer = await repairFile(system, brief, item.file, content,
@@ -480,7 +536,8 @@ async function reviewUx(projectDir: string, plan: AppPlan, prompt: string, syste
 export async function repairFromBuildFailure(projectDir: string, plan: AppPlan | undefined, prompt: string, failure: string): Promise<boolean> {
 	const named = [...new Set([...failure.matchAll(/(src\/[\w./-]+\.(?:tsx|ts|css))/g)].map((match) => match[1]!))]
 		.filter((file) => file !== "src/main.tsx")
-	const system = await pageSystemPrompt()
+	// A Minimalist site keeps its own rules, whether or not this build has its plan.
+	const system = plan?.minimal || (await isMinimalSite(projectDir)) ? minimalPageSystemPrompt() : await pageSystemPrompt()
 	const excerpt = failure.length > 4_000 ? `${failure.slice(0, 2_000)}\n…\n${failure.slice(-2_000)}` : failure
 	let changed = false
 
@@ -488,7 +545,7 @@ export async function repairFromBuildFailure(projectDir: string, plan: AppPlan |
 		const target = path.join(projectDir, file)
 		if (!(await exists(target))) continue
 		const page = pageOwning(plan, file)
-		const brief = plan && page ? pageBrief(plan, page, prompt) : `The user asked for: ${prompt}`
+		const brief = plan && page ? await briefOf(plan, page, prompt) : `The user asked for: ${prompt}`
 		jobLog(`Build error in ${file}: asking the AI to fix that file`, "warn")
 		const content = await fs.readFile(target, "utf-8")
 		const fixed = await repairFile(system, brief, file, content, `The production build failed with:\n${excerpt}`)

@@ -363,7 +363,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 }
 `
 
-function appModule(plan: AppPlan): string {
+export function appModule(plan: AppPlan): string {
 	const imports = plan.pages.map((page) => `import ${page.component} from "./pages/${page.component}"`).join("\n")
 	const routes = plan.pages
 		.map((page) => `\t\t\t\t\t<Route path="${page.path}" element={<${page.component} />} />`)
@@ -402,7 +402,7 @@ ${routes}
 `
 }
 
-const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+export const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
 
 function indexHtml(plan: AppPlan): string {
 	return `<!doctype html>

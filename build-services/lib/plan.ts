@@ -1,6 +1,7 @@
 import { complete } from "./ai.ts"
 import { jobLog } from "./joblog.ts"
 import { loadSkill } from "./skills.ts"
+import type { MinimalDesign } from "./minimal.ts"
 
 /**
  * Step 1 of generation: the plan.
@@ -18,8 +19,8 @@ import { loadSkill } from "./skills.ts"
  */
 
 export type AppKind = "website" | "app" | "game" | "tool"
-/** site = header navigation + footer; bare = the page owns the whole screen (games, single tools). */
-export type AppLayout = "site" | "bare"
+/** site = header navigation + footer; bare = the page owns the whole screen (games, single tools); app = a sidebar shell (Minimalist only). */
+export type AppLayout = "site" | "bare" | "app"
 export type Radius = "none" | "sm" | "md" | "lg" | "xl"
 
 export interface Palette {
@@ -54,6 +55,10 @@ export interface PagePlan {
 	path: string
 	purpose: string
 	sections: string[]
+	/** Minimalist: the label in the navigation, or null for a page reached from inside another. */
+	nav?: string | null
+	/** Minimalist: the page's blocks in order, each with the content it holds. */
+	blocks?: Array<{ block: string; content: string }>
 }
 
 export interface AppPlan {
@@ -65,6 +70,18 @@ export interface AppPlan {
 	design: DesignSchema
 	/** Data, state and interactions the pages share. */
 	notes: string
+	/** Minimalist sites (lib/minimal-site.ts): design.json and the layout's blocks. */
+	minimal?: MinimalPlan
+}
+
+export interface MinimalPlan {
+	design: MinimalDesign
+	navbar: "navbar-simple" | "navbar-with-cta"
+	footer: "footer-simple" | "footer-columns"
+	/** navbar-with-cta's button. */
+	cta?: { label: string; path: string }
+	/** ISO code, for a site that sells things. */
+	currency?: string
 }
 
 const MAX_PAGES = Math.max(1, Number(process.env.PLAN_MAX_PAGES || 5))
@@ -183,7 +200,7 @@ function coercePalette(raw: unknown, mode: "light" | "dark"): Palette {
 
 // ── Coercion ────────────────────────────────────────────────────────────────
 
-const text = (value: unknown, fallback: string, max = 160) =>
+export const text = (value: unknown, fallback: string, max = 160) =>
 	typeof value === "string" && value.trim() ? value.trim().replace(/\s+/g, " ").slice(0, max) : fallback
 
 const pascal = (value: string) =>
@@ -195,7 +212,7 @@ const kebab = (value: string) =>
 /** Names the scaffold already uses; a page called "App" would shadow the root. */
 const RESERVED_COMPONENTS = new Set(["App", "Layout", "Main", "Index", "Button", "Card", "Badge", "Input", "Section", "Container"])
 
-function coercePages(raw: unknown, layout: AppLayout): PagePlan[] {
+export function coercePages(raw: unknown, layout: AppLayout): PagePlan[] {
 	const list = Array.isArray(raw) ? raw : []
 	const pages: PagePlan[] = []
 	const components = new Set<string>()
