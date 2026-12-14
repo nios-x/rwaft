@@ -3,21 +3,30 @@
 import { useSyncExternalStore } from "react"
 
 /**
- * The prompt box's "Use shadcn" toggle: whether a new app's pages use
- * default shadcn/ui components (build-services/lib/components.ts). Off
- * unless this browser turned it on; sent with every new app as
- * `componentTools`. A per-viewer preference: losing it (private window,
- * cleared storage) only turns it back off.
+ * The prompt box's design choice for a new app (build-services/lib/components.ts):
+ *   minimalist  the locked neutral design system built from blocks (the default)
+ *   shadcn      shadcn/ui components on a design the planner picks
+ * Remembered by this browser and sent with every new app as `components`. A
+ * per-viewer preference: losing it (private window, cleared storage) only
+ * brings back the default.
  */
-const STORAGE_KEY = "rwaft:component-tools"
-const CHANGE_EVENT = "rwaft:component-tools-change"
+export type ComponentMode = "minimalist" | "shadcn"
+export const COMPONENT_MODES: readonly ComponentMode[] = ["minimalist", "shadcn"]
+export const DEFAULT_COMPONENT_MODE: ComponentMode = "minimalist"
+
+const STORAGE_KEY = "rwaft:component-mode"
+/** The checkbox this replaced stored "on" here for shadcn. */
+const OLD_KEY = "rwaft:component-tools"
+const CHANGE_EVENT = "rwaft:component-mode-change"
 
 /** When storage is blocked, the choice lives here for this tab. */
-let fallback = false
+let fallback: ComponentMode = DEFAULT_COMPONENT_MODE
 
-const read = (): boolean => {
+const read = (): ComponentMode => {
 	try {
-		return window.localStorage.getItem(STORAGE_KEY) === "on"
+		const saved = window.localStorage.getItem(STORAGE_KEY)
+		if (COMPONENT_MODES.includes(saved as ComponentMode)) return saved as ComponentMode
+		return window.localStorage.getItem(OLD_KEY) === "on" ? "shadcn" : DEFAULT_COMPONENT_MODE
 	} catch {
 		return fallback
 	}
@@ -32,14 +41,14 @@ const subscribe = (onChange: () => void) => {
 	}
 }
 
-export const useComponentTools = (): boolean => useSyncExternalStore(subscribe, read, () => false)
+export const useComponentMode = (): ComponentMode => useSyncExternalStore(subscribe, read, () => DEFAULT_COMPONENT_MODE)
 
-export function setComponentTools(on: boolean): void {
+export function setComponentMode(mode: ComponentMode): void {
 	try {
-		if (on) window.localStorage.setItem(STORAGE_KEY, "on")
-		else window.localStorage.removeItem(STORAGE_KEY)
+		window.localStorage.setItem(STORAGE_KEY, mode)
+		window.localStorage.removeItem(OLD_KEY)
 	} catch {
-		fallback = on
+		fallback = mode
 	}
 	window.dispatchEvent(new Event(CHANGE_EVENT))
 }
