@@ -30,6 +30,16 @@ const BADGE_STYLE = [
 	"#rwaft-badge svg{all:initial!important;display:block!important;flex:none!important;width:18px!important;height:18px!important}",
 	"#rwaft-badge span{all:initial!important;font:inherit!important;color:inherit!important;white-space:inherit!important}",
 	"#rwaft-badge strong{all:initial!important;font:inherit!important;font-weight:650!important;color:#fafafa!important}",
+	// A Minimalist site (its <html> carries data-theme-default) shares one set of
+	// tokens, light and dark: the badge wears them, so it sits in the page like
+	// one of its own controls in either mode. Every other site keeps the dark pill.
+	"[data-theme-default] #rwaft-badge{border-color:var(--border)!important;background:var(--background)!important;color:var(--muted-foreground)!important;box-shadow:0 1px 2px rgb(0 0 0/.06)!important}",
+	"[data-theme-default] #rwaft-badge:hover{background:var(--muted)!important;color:var(--foreground)!important}",
+	"[data-theme-default] #rwaft-badge:focus-visible{outline-color:var(--ring)!important}",
+	"[data-theme-default] #rwaft-badge strong{color:var(--foreground)!important}",
+	"[data-theme-default] #rwaft-badge rect{fill:var(--foreground)!important}",
+	"[data-theme-default] #rwaft-badge g{stroke:var(--background)!important}",
+	"[data-theme-default] #rwaft-badge circle{fill:var(--brand)!important}",
 	"@media print{#rwaft-badge{display:none!important}}",
 ].join("")
 
