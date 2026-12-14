@@ -34,21 +34,29 @@ export const componentToolsEnabled = () => process.env.ENABLE_COMPONENT_TOOLS ==
 /** A build's own choice (the console's toggle) wins; a request that made none gets ENABLE_COMPONENT_TOOLS. */
 export const resolveComponentTools = (requested: boolean | undefined) => requested ?? componentToolsEnabled()
 
-/** The console's three-way choice for a new app: no components, shadcn/ui's, or orza's (the whole site, lib/orza.ts). */
-export type ComponentMode = "off" | "shadcn" | "orza"
-export const COMPONENT_MODES: readonly ComponentMode[] = ["off", "shadcn", "orza"]
+/**
+ * The console's choice for a new app: Minimalist (the default: the locked
+ * neutral design system and its blocks, lib/minimal-site.ts), shadcn/ui's
+ * components on the planner's own design, or orza's (the whole site). "off",
+ * the planner's design with no components, is what older clients asked for
+ * with componentTools: false.
+ */
+export type ComponentMode = "minimalist" | "shadcn" | "orza" | "off"
+export const COMPONENT_MODES: readonly ComponentMode[] = ["minimalist", "shadcn", "orza", "off"]
 export const isComponentMode = (value: unknown): value is ComponentMode => COMPONENT_MODES.includes(value as ComponentMode)
 
 /**
  * A build's mode: its own choice wins, `true`/`false` being the older boolean
- * form (shadcn or off). A request that made none gets ENABLE_COMPONENT_TOOLS:
- * "true" is shadcn, "orza" is orza, anything else off.
+ * form (shadcn or off). A request that made none gets COMPONENT_MODE, then the
+ * older ENABLE_COMPONENT_TOOLS=true (shadcn), then Minimalist.
  */
 export function resolveComponentMode(requested: ComponentMode | boolean | undefined): ComponentMode {
 	if (requested === true) return "shadcn"
 	if (requested === false) return "off"
 	if (requested) return requested
-	return process.env.ENABLE_COMPONENT_TOOLS === "orza" ? "orza" : componentToolsEnabled() ? "shadcn" : "off"
+	const configured = process.env.COMPONENT_MODE?.trim()
+	if (isComponentMode(configured)) return configured
+	return componentToolsEnabled() ? "shadcn" : "minimalist"
 }
 
 const REGISTRY_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "registry")
@@ -102,7 +110,7 @@ interface CssOutcome {
 
 /** Everything that differs between the shadcn and orza copies. */
 export interface Registry {
-	name: "shadcn" | "orza"
+	name: "shadcn" | "orza" | "minimalist"
 	/** The pinned copy: <name>.json per item, index.json, npm-versions.json. */
 	dir: string
 	/** Default home of a component, as the path validator's hint shows it. */
@@ -122,6 +130,10 @@ export interface Registry {
 	/** The registry's base CSS, set up once per project. */
 	ensureCss(root: string): Promise<CssOutcome>
 	tools: ChatCompletionTool[]
+	/** Items this registry has beyond its JSON copy (the Minimalist blocks); null for a name it does not have. */
+	load?(name: string): Promise<RegistryItem | null>
+	/** Pinned versions for packages only those extra items use. */
+	extraVersions?: Record<string, string>
 }
 
 const jsonCache = new Map<string, Promise<unknown>>()
@@ -141,6 +153,8 @@ export const listComponents = (registry: Registry = SHADCN) => readRegistryJson<
 
 export async function loadItem(name: string, registry: Registry = SHADCN): Promise<RegistryItem> {
 	if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new ComponentToolError(`Invalid component name "${name}"`)
+	const extra = await registry.load?.(name)
+	if (extra) return extra
 	try {
 		return await readRegistryJson<RegistryItem>(registry, `${name}.json`)
 	} catch {
@@ -397,7 +411,7 @@ export async function addPackages(root: string, specs: string[], registry: Regis
 		jobLog("  get_component: no readable package.json, so its packages were not added", "warn")
 		return []
 	}
-	const versions = await readRegistryJson<Record<string, string>>(registry, "npm-versions.json")
+	const versions = { ...await readRegistryJson<Record<string, string>>(registry, "npm-versions.json"), ...registry.extraVersions }
 	const declared = new Set([pkg.dependencies, pkg.devDependencies, pkg.peerDependencies].flatMap((group) => Object.keys(group ?? {})))
 	const added: string[] = []
 	for (const name of new Set(specs.map(packageName))) {
@@ -566,6 +580,10 @@ export interface GetComponentOptions {
 	registry?: Registry
 	/** Lets the site's own setup copy an item list_components leaves out (orza's navbar and footer). Never set for the model. */
 	unlisted?: boolean
+	/** The names this call may add, instead of list_components' (add_block passes the blocks). */
+	names?: readonly string[]
+	/** The tool that lists those names, for the unknown-name error. */
+	listTool?: string
 }
 
 export async function getComponent(projectDir: string, args: { name?: unknown; path?: unknown }, options: GetComponentOptions = {}): Promise<GetComponentOutcome> {
@@ -574,9 +592,9 @@ export async function getComponent(projectDir: string, args: { name?: unknown; p
 	return withLock(root, async () => {
 		const name = typeof args.name === "string" ? args.name.trim().toLowerCase() : ""
 		if (!name) throw new ComponentToolError(`name is required, e.g. "dialog"`)
-		const names = (await listComponents(registry)).map((component) => component.name)
+		const names = options.names ? [...options.names] : (await listComponents(registry)).map((component) => component.name)
 		if (!names.includes(name) && !(options.unlisted && /^[a-z0-9][a-z0-9-]*$/.test(name))) {
-			throw new ComponentToolError(`Unknown component "${name}". Closest: ${closestNames(name, names).join(", ")}. Call list_components for the full list.`)
+			throw new ComponentToolError(`Unknown component "${name}". Closest: ${closestNames(name, names).join(", ")}. Call ${options.listTool ?? "list_components"} for the full list.`)
 		}
 
 		const items = await closure(name, registry)

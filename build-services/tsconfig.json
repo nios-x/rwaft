@@ -27,5 +27,5 @@
     "noUnusedParameters": false,
     "noPropertyAccessFromIndexSignature": false
   },
-  "exclude": ["builds", "node_modules"]
+  "exclude": ["builds", "node_modules", "registry"]
 }

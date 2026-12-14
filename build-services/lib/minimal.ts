@@ -46,6 +46,8 @@ export const MINIMAL_PACKAGES: Record<string, string> = {
 	"@fontsource-variable/geist": "5.3.1",
 	"@fontsource-variable/geist-mono": "5.3.1",
 	"tw-animate-css": "1.4.0",
+	// Prose for article-layout (lib/blocks.ts).
+	"@tailwindcss/typography": "0.5.20",
 }
 
 // ── design.json ─────────────────────────────────────────────────────────────
@@ -152,6 +154,7 @@ export function minimalIndexCss(design: MinimalDesign): string {
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @import "./styles/shadcn.css";
+@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 
