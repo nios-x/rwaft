@@ -48,6 +48,7 @@ import { withBuildSlot, buildSlotStats } from "./lib/jobslot.ts"
 import { restoreSourceSnapshot, saveSourceSnapshot } from "./lib/source.ts"
 import { resolvePhotos } from "./lib/photos.ts"
 import { editApp } from "./lib/edit.ts"
+import { stripBannedFonts } from "./lib/fonts.ts"
 import { openPullRequest, updatePullRequest, type PullRequestRef, type PullRequestResult } from "./lib/pr.ts"
 import { nudgeWatcher, startWatching, watchChecksForever } from "./lib/ci.ts"
 import { GitHubClient, canHandlePullRequests, openToken, revokeToken } from "./lib/github.ts"
@@ -499,6 +500,10 @@ const normalizeGeneratedProject = async (projectDir: string) => {
 	// from, because each repair round reinstalls from the same truncated
 	// manifest. Re-assert the contract here, before every install.
 	await ensureProjectDependencies(projectDir)
+
+	// Fonts no build may use (lib/fonts.ts), whether a page, a change or an
+	// older kept site brought them in.
+	await stripBannedFonts(projectDir)
 
 	// Surfaced early because the build only reports the first unresolved import,
 	// so without this the log makes a five-package omission look like one.

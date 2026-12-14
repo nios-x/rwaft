@@ -18,7 +18,7 @@ import { FONTS, type AppPlan, type Palette, type Radius } from "./plan.ts"
 
 const RADIUS: Record<Radius, string> = { none: "0px", sm: "0.375rem", md: "0.625rem", lg: "0.875rem", xl: "1.25rem" }
 
-const SERIF = new Set(["Playfair Display", "Fraunces", "DM Serif Display", "Instrument Serif", "Cormorant Garamond", "Lora", "Libre Baskerville", "Merriweather"])
+const SERIF = new Set(["Playfair Display", "Fraunces", "DM Serif Display", "Cormorant Garamond", "Lora", "Libre Baskerville", "Merriweather"])
 const MONO = new Set(["Space Mono", "JetBrains Mono", "Press Start 2P"])
 
 const fontStack = (family: string) =>
