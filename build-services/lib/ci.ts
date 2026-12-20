@@ -1,4 +1,5 @@
-import { PR_TOKEN_DEADLINES, PR_WATCHING, prTokenKey, prWatchKey, type createRedisClient } from "./config.ts"
+import { PR_TOKEN_DEADLINES, PR_WATCHING, prTokenKey, prWatchKey } from "./keys.ts"
+import type { createRedisClient } from "./config.ts"
 import { kv } from "./db.ts"
 import { flushLogs, jobLog, runWithJobContext, type LogLevel } from "./joblog.ts"
 import { GitHubClient, GitHubError, openToken, revokeToken } from "./github.ts"
