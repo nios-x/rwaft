@@ -6,7 +6,7 @@ import { executeOperation, executeToolRequest } from "./tools.ts"
 import { jobLog, serverLog } from "./joblog.ts"
 import { composeSystemPrompt } from "./skills.ts"
 import { recordUsage } from "./metrics.ts"
-import "./config.ts"
+import "./env.ts"
 
 // ── Client factory ──────────────────────────────────────────────────────────
 
