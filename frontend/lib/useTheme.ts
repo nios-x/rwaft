@@ -13,9 +13,42 @@ const CHANGE_EVENT = "rwaft:theme-change"
  */
 const read = (): Theme => (document.documentElement.dataset.theme === "dark" ? "dark" : "light")
 
+const isTheme = (value: unknown): value is Theme => value === "light" || value === "dark"
+
+const storedTheme = (): Theme | null => {
+	try {
+		const saved = window.localStorage.getItem(STORAGE_KEY)
+		return isTheme(saved) ? saved : null
+	} catch {
+		return null
+	}
+}
+
 const subscribe = (onChange: () => void) => {
+	// Another tab picked a theme: apply it here too.
+	const onStorage = (event: StorageEvent) => {
+		if (event.key !== STORAGE_KEY) return
+		document.documentElement.dataset.theme = isTheme(event.newValue)
+			? event.newValue
+			: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+		onChange()
+	}
+	// No stored choice means "follow the OS", so follow it when it changes too.
+	const media = matchMedia("(prefers-color-scheme: dark)")
+	const onSystemChange = (event: MediaQueryListEvent) => {
+		if (storedTheme()) return
+		document.documentElement.dataset.theme = event.matches ? "dark" : "light"
+		onChange()
+	}
+
 	window.addEventListener(CHANGE_EVENT, onChange)
-	return () => window.removeEventListener(CHANGE_EVENT, onChange)
+	window.addEventListener("storage", onStorage)
+	media.addEventListener("change", onSystemChange)
+	return () => {
+		window.removeEventListener(CHANGE_EVENT, onChange)
+		window.removeEventListener("storage", onStorage)
+		media.removeEventListener("change", onSystemChange)
+	}
 }
 
 export function useTheme(): [Theme, (theme: Theme) => void] {
