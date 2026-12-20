@@ -656,31 +656,46 @@ app.get("/logs/:userId", async (req, res) => {
 		res.write(`data: ${data}\n\n`)
 	}
 
+	// Listen for the disconnect before the first await: a client that leaves
+	// while we subscribe or replay history would otherwise emit "close" before
+	// anyone listens, and the subscription and heartbeat would live forever.
+	let closed = false
 	let unsubscribe: (() => Promise<void>) | undefined
-	try {
-		// Subscribe BEFORE replaying history, so nothing published in between is
-		// lost. Duplicates are possible instead, which the client de-dupes on seq.
-		unsubscribe = await subscribeToUserLogs(userId, send)
-
-		const history = await readLogHistory(userId, SSE_HISTORY_LIMIT)
-		for (const entry of history) send(entry)
-		send(JSON.stringify({ type: "ready", ts: Date.now() }))
-	} catch (error) {
-		console.error("[logs] Failed to attach stream:", (error as Error).message)
-		send(JSON.stringify({ type: "error", message: "Log stream unavailable", ts: Date.now() }))
-		res.end()
-		return
-	}
-
-	// Comment frames keep intermediaries from closing an idle connection.
-	const heartbeat = setInterval(() => res.write(": ping\n\n"), SSE_HEARTBEAT_MS)
-
+	let heartbeat: ReturnType<typeof setInterval> | undefined
 	const cleanup = () => {
-		clearInterval(heartbeat)
+		if (closed) return
+		closed = true
+		if (heartbeat) clearInterval(heartbeat)
 		void unsubscribe?.()
 	}
 	req.on("close", cleanup)
 	res.on("close", cleanup)
+
+	try {
+		// Subscribe BEFORE replaying history, so nothing published in between is
+		// lost. Duplicates are possible instead, which the client de-dupes on seq.
+		unsubscribe = await subscribeToUserLogs(userId, send)
+		if (closed) {
+			void unsubscribe()
+			return
+		}
+
+		const history = await readLogHistory(userId, SSE_HISTORY_LIMIT)
+		if (closed) return
+		for (const entry of history) send(entry)
+		send(JSON.stringify({ type: "ready", ts: Date.now() }))
+	} catch (error) {
+		console.error("[logs] Failed to attach stream:", (error as Error).message)
+		if (!closed) {
+			send(JSON.stringify({ type: "error", message: "Log stream unavailable", ts: Date.now() }))
+			res.end()
+		}
+		cleanup()
+		return
+	}
+
+	// Comment frames keep intermediaries from closing an idle connection.
+	heartbeat = setInterval(() => res.write(": ping\n\n"), SSE_HEARTBEAT_MS)
 })
 
 /** Lets a user clear their own retained log history. */
