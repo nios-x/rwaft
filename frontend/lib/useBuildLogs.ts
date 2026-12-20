@@ -95,12 +95,38 @@ export function useBuildLogs(userId: string | null, sessionToken: string | null 
 
 		// EventSource cannot send headers, so an account's stream authenticates in the URL.
 		const query = sessionToken ? `?access_token=${encodeURIComponent(sessionToken)}` : ""
-		const source = new EventSource(`${BACKEND_URL}/logs/${userId}${query}`)
+		const url = `${BACKEND_URL}/logs/${userId}${query}`
 
-		source.onopen = () => setConnected(true)
-		source.onerror = () => setConnected(false) // EventSource retries by itself
+		let source: EventSource
+		let retryTimer: ReturnType<typeof setTimeout> | undefined
+		let attempt = 0
+		let disposed = false
 
-		source.onmessage = (event: MessageEvent<string>) => {
+		const onMessage = (event: MessageEvent<string>) => handle(event)
+
+		const connect = () => {
+			source = new EventSource(url)
+			source.onopen = () => {
+				attempt = 0
+				setConnected(true)
+			}
+			source.onerror = () => {
+				setConnected(false)
+				// EventSource retries a dropped connection by itself, but gives up for
+				// good when a reconnect gets an error status, e.g. a 502 while the API
+				// redeploys. The console then said "Reconnecting…" forever. Reopen it
+				// ourselves with backoff: 2s, 4s, 8s, ... up to 30s.
+				if (source.readyState !== EventSource.CLOSED || disposed) return
+				const delay = Math.min(2_000 * 2 ** attempt, 30_000)
+				attempt++
+				retryTimer = setTimeout(() => {
+					if (!disposed) connect()
+				}, delay)
+			}
+			source.onmessage = onMessage
+		}
+
+		const handle = (event: MessageEvent<string>) => {
 			let parsed: StreamEvent
 			try {
 				parsed = JSON.parse(event.data) as StreamEvent
@@ -146,7 +172,11 @@ export function useBuildLogs(userId: string | null, sessionToken: string | null 
 			}
 		}
 
+		connect()
+
 		return () => {
+			disposed = true
+			if (retryTimer) clearTimeout(retryTimer)
 			source.close()
 			setConnected(false)
 		}
