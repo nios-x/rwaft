@@ -120,6 +120,16 @@ export function useBuildLogs(userId: string | null, sessionToken: string | null 
 			const key = `${parsed.jobId}:${parsed.seq}`
 			if (seenRef.current.has(key)) return
 			seenRef.current.add(key)
+			// The lines are capped at MAX_LINES but their de-dupe keys were not, so a
+			// console left open across many builds grew this set forever. Only the
+			// last SSE_HISTORY_LIMIT (300) events are ever replayed, so keeping
+			// MAX_LINES keys is plenty. Sets iterate oldest first.
+			if (seenRef.current.size > MAX_LINES * 2) {
+				for (const old of seenRef.current) {
+					if (seenRef.current.size <= MAX_LINES) break
+					seenRef.current.delete(old)
+				}
+			}
 
 			if (parsed.type === "log") {
 				setLines((current) => {
