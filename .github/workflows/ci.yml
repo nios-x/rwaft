@@ -33,6 +33,9 @@ jobs:
       # lockfile drift fails here instead of in the image build.
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
+      # Unit tests only: integration (*.integration.test.ts) and Postgres
+      # (*.pg.test.ts) suites skip themselves without their env.
+      - run: bun test
 
   frontend:
     name: frontend lint + build
