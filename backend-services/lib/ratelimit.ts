@@ -17,15 +17,24 @@ export interface RateLimitOptions {
 }
 
 /**
- * Client identity: the signed-in account when there is one (it cannot be
- * forged), else the self-reported user id, else the IP.
+ * How many anonymous user ids one IP may run at full budget together. The
+ * per-user-id bucket keeps people behind one NAT (a campus, an office) from
+ * sharing a single budget; this cap on the IP stops one client from getting a
+ * fresh budget on every request by sending a new x-user-id each time.
  */
-function clientKey(req: Request, res: Response): string {
-	if (typeof res.locals.accountId === "string") return `account:${res.locals.accountId}`
-	const userId = (req.header("x-user-id") || (req.body as { userId?: string } | undefined)?.userId || "").trim()
-	if (userId) return `user:${userId}`
+const ANONYMOUS_IP_MULTIPLIER = Math.max(1, Number(process.env.RATE_LIMIT_IP_MULTIPLIER || 3))
+
+/**
+ * Buckets a request counts against, each with its limit. A signed-in account
+ * has one (it cannot be forged). An anonymous client is counted against its
+ * self-reported user id and also against its IP, since the id is free to change.
+ */
+function clientBuckets(req: Request, res: Response, limit: number): { key: string; limit: number }[] {
+	if (typeof res.locals.accountId === "string") return [{ key: `account:${res.locals.accountId}`, limit }]
 	// `trust proxy` is enabled on the app, so req.ip is the real client IP.
-	return `ip:${req.ip || "unknown"}`
+	const ip = { key: `ip:${req.ip || "unknown"}`, limit: limit * ANONYMOUS_IP_MULTIPLIER }
+	const userId = (req.header("x-user-id") || (req.body as { userId?: string } | undefined)?.userId || "").trim()
+	return userId ? [{ key: `user:${userId}`, limit }, ip] : [{ key: ip.key, limit }]
 }
 
 const windows = new Map<string, { count: number; resetAt: number }>()
@@ -38,24 +47,36 @@ function sweep(now: number) {
 	for (const [key, window] of windows) if (window.resetAt <= now) windows.delete(key)
 }
 
+function windowFor(key: string, now: number, windowSeconds: number) {
+	let window = windows.get(key)
+	if (!window || window.resetAt <= now) {
+		window = { count: 0, resetAt: now + windowSeconds * 1_000 }
+		windows.set(key, window)
+	}
+	return window
+}
+
 export function rateLimit({ name, limit, windowSeconds }: RateLimitOptions) {
 	return (req: Request, res: Response, next: NextFunction) => {
-		const key = `${name}:${clientKey(req, res)}`
 		const now = Date.now()
 		sweep(now)
-		let window = windows.get(key)
-		if (!window || window.resetAt <= now) {
-			window = { count: 0, resetAt: now + windowSeconds * 1_000 }
-			windows.set(key, window)
-		}
-		window.count++
+		const buckets = clientBuckets(req, res, limit).map((bucket) => ({
+			...bucket,
+			window: windowFor(`${name}:${bucket.key}`, now, windowSeconds)
+		}))
 
-		const remaining = Math.max(0, limit - window.count)
-		res.setHeader("X-RateLimit-Limit", String(limit))
-		res.setHeader("X-RateLimit-Remaining", String(remaining))
+		// Refuse without counting if any bucket is already spent, so a client
+		// hammering a full bucket does not also drain its other one.
+		const blocked = buckets.find((bucket) => bucket.window.count >= bucket.limit)
+		if (!blocked) for (const bucket of buckets) bucket.window.count++
 
-		if (window.count > limit) {
-			const retryAfter = Math.max(1, Math.ceil((window.resetAt - now) / 1_000))
+		// The headers describe the first (tightest identity) bucket, as before.
+		const primary = buckets[0]!
+		res.setHeader("X-RateLimit-Limit", String(primary.limit))
+		res.setHeader("X-RateLimit-Remaining", String(Math.max(0, primary.limit - primary.window.count)))
+
+		if (blocked) {
+			const retryAfter = Math.max(1, Math.ceil((blocked.window.resetAt - now) / 1_000))
 			res.setHeader("Retry-After", String(retryAfter))
 			res.status(429).json({
 				status: "failed",
