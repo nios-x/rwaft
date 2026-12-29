@@ -4,8 +4,8 @@ import { BUILD_ACTIVE, BUILD_WAITING } from "./constants.ts"
 /**
  * Place in line.
  *
- * Builds run one at a time per worker slot, so while someone else's build is
- * running a new job just sits at "queued" with nothing to show for it. This
+ * A worker has a few job slots, so while other people's builds fill them a
+ * new job just sits at "queued" with nothing to show for it. This
  * tracks every job in one line across both queues: the API adds a job when it
  * is enqueued, and the worker moves it from WAITING to ACTIVE when its build
  * starts and drops it when the job ends. Worker slots are handed out FIFO, so

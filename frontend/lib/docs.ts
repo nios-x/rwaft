@@ -9,7 +9,7 @@ import { USE_CASES } from "./useCases"
  *
  * Facts come from the pipeline itself: up to five pages (PLAN_MAX_PAGES),
  * source kept for 30 days, repo deploys needing a root package.json with a
- * `build` script and installed with npm, one build at a time in a shared line.
+ * `build` script and installed with npm, a few builds at a time from a shared line.
  */
 
 /** Every docs path that can exist, for static params and the 404 boundary. */
@@ -68,7 +68,7 @@ export function docsFor(pricing: Pricing): Article[] {
 				{
 					heading: "If others are building",
 					body: [
-						"Builds run one at a time. If someone else's is running, yours waits in a shared line, shows its place and starts on its own. You can close the tab: the link works once the site is live.",
+						"rwaft builds a few sites at a time. When it's busy, yours waits in a shared line, shows its place and starts on its own. You can close the tab: the link works once the site is live.",
 					],
 				},
 				{
@@ -433,7 +433,7 @@ export function docsFor(pricing: Pricing): Article[] {
 					body: [
 						{
 							list: [
-								"Builds run one at a time, in a shared line",
+								"Only a few builds run at a time; the rest wait in a shared line",
 								"Each person can start a limited number of builds per hour",
 								"Repository deploys: public Vite and Create React App projects only, with no server code and no environment variables",
 							],

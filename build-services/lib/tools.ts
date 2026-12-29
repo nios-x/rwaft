@@ -4,7 +4,8 @@ import { spawn, type ChildProcess } from "node:child_process"
 import type { FileOperation } from "./ai.ts"
 import { childEnv } from "./childenv.ts"
 import { jobLog } from "./joblog.ts"
-import { COMMAND_TIMEOUT_MS, NPM_ENV } from "./run.ts"
+import { withBuildSlot } from "./jobslot.ts"
+import { COMMAND_TIMEOUT_MS, NPM_ENV, isHeavyCommand } from "./run.ts"
 
 const MAX_WALK_DEPTH = 10
 const MAX_WALK_FILES = 2_000
@@ -125,7 +126,7 @@ async function runCommand(projectDir: string, command: string, background = fals
 	// The project overlay is applied last so set_environment_variable still wins.
 	const env = childEnv({ ...NPM_ENV, ...getEnvOverlay(projectDir) })
 
-	return new Promise((resolve, reject) => {
+	const start = () => new Promise<string>((resolve, reject) => {
 		// `detached` puts the command in its own process group so a timeout can
 		// signal the whole tree. Killing only the shell leaves npm/vite running,
 		// which then corrupts the workspace the retry is trying to reuse.
@@ -188,6 +189,8 @@ async function runCommand(projectDir: string, command: string, background = fals
 			else reject(new Error(`${command} failed with exit code ${code}\n\n${outputLimit(output)}`))
 		})
 	})
+	// A background process has no end to wait for, so it never holds a turn.
+	return !background && isHeavyCommand(command) ? withBuildSlot(start) : start()
 }
 
 function requiredArg(args: Record<string, string>, name: string): string {
