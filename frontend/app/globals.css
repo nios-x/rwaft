@@ -785,6 +785,64 @@ form.prompt {
   margin: 0;
 }
 
+/* The sign-in step: opens under the box once a signed-out visitor sends something. */
+.signin-step {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.signin-step:focus {
+  outline: none;
+}
+
+.signin-step h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.signin-step p {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.signin-link {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.chat .signin-step {
+  padding: 16px;
+  border-radius: 16px;
+}
+
+.header-signin {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.hero-note {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
 /* The pull request tab's repository row, above the description. */
 .prompt-repo {
   display: flex;

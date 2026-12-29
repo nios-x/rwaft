@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
 import type { FormEvent, ReactNode } from "react"
 import { BACKEND_URL, MISSING_BACKEND_MESSAGE, isBackendConfigured, readApiJson } from "../../lib/config"
 import { useUserId } from "../../lib/useUserId"
@@ -15,13 +15,15 @@ import { useRepoBranches } from "../../lib/useRepoBranches"
 import { rememberRepo, useRecentRepos } from "../../lib/recentRepos"
 import { setComponentMode, useComponentMode } from "../../lib/useComponentMode"
 import { STATE_LABEL, viewOf } from "../../lib/builds"
-import { GoogleButton, TokenShop, openTokenShop } from "./Account"
+import { SITE_URL } from "../../lib/site"
+import { TokenShop, openTokenShop } from "./Account"
 import { Header } from "./Header"
 import { Home } from "./Home"
 import { Workspace } from "./Workspace"
 import { FluidBackground } from "./FluidBackground"
 import { ChevronLeft } from "./Icons"
 import { hasIssueLink, type PromptBoxProps } from "./PromptBox"
+import { SIGN_IN_STEP_ID, SignInStep } from "./SignInStep"
 
 interface ConsoleProps {
   /**
@@ -62,6 +64,9 @@ export function Console({ footer, features }: ConsoleProps) {
   // null = the home screen; an id = that build's workspace.
   const [openId, setOpenId] = useState<string | null>(null)
   const [view, setView] = useState<"chat" | "preview">("chat")
+  // Signing in is asked for when a build is sent, or from the header; never before.
+  const [signInFor, setSignInFor] = useState<"build" | "account" | null>(null)
+  const startAfterSignIn = useRef(false)
   const [checkoutNotice, setCheckoutNotice] = useState<"success" | "cancelled" | null>(null)
   const heroInput = useRef<HTMLTextAreaElement | null>(null)
   const chatInput = useRef<HTMLTextAreaElement | null>(null)
@@ -233,11 +238,24 @@ export function Console({ footer, features }: ConsoleProps) {
     ? { id: prTargetId, repo: prTargetBuild?.repo ?? build?.repo ?? "the pull request", number: prTargetBuild?.pr?.number ?? null }
     : null
 
+  /** Opens the sign-in step under the box. A build that was sent starts by itself afterwards. */
+  const askToSignIn = (reason: "build" | "account") => {
+    // GitHub's window for a pull request only opens from a click, so that one is sent again by hand.
+    startAfterSignIn.current = reason === "build" && mode !== "pr"
+    setSignInFor(reason)
+    setView("chat")
+    setTimeout(() => document.getElementById(SIGN_IN_STEP_ID)?.focus(), 0)
+  }
+  const closeSignIn = () => {
+    startAfterSignIn.current = false
+    setSignInFor(null)
+  }
+
   const handleSubmit = async (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault()
     setError("")
     if (!isBackendConfigured) return setError(MISSING_BACKEND_MESSAGE)
-    if (needsSignIn) return setError("Sign in with Google first. Builds are tied to your account.")
+    if (needsSignIn) return askToSignIn("build")
     if (short) {
       openTokenShop()
       return setError(`You're out of credits: this costs ${cost} and you have ${balance}. Buy more to keep building.`)
@@ -280,7 +298,13 @@ export function Console({ footer, features }: ConsoleProps) {
         if (typeof result.balance === "number") auth.setBalance(result.balance)
         openTokenShop()
       }
-      if (response.status === 401 && result.code === "sign_in_required") void refresh()
+      if (response.status === 401 && result.code === "sign_in_required") {
+        // Sent before the API's settings had loaded, or with a session that has since ended.
+        askToSignIn("build")
+        void refresh()
+        if (auth.account) setError("Your session has ended. Sign in again to carry on.")
+        return
+      }
       if (!response.ok || !result.id || !result.url) throw new Error(result.message || "The build could not be started")
 
       addRecentBuild({ id: result.id, kind: mode, url: result.url, at: Date.now(), charged: result.charged ?? 0, source, ...(editTarget ? { parentId: editTarget } : {}) })
@@ -296,20 +320,20 @@ export function Console({ footer, features }: ConsoleProps) {
     }
   }
 
-  const blocked = needsSignIn ? (
-    auth.config?.googleClientId ? (
-      <div className="signin">
-        <p>
-          Sign up free with Google and get <strong>{auth.config.signupTokens} credits</strong>
-          {auth.config.costs.prompt > 0 && <>: that&apos;s {Math.floor(auth.config.signupTokens / auth.config.costs.prompt)} chats, at {auth.config.costs.prompt} credit each</>}
-          {(auth.config.weeklyTokens ?? 0) > 0 && <>, topped back up to {auth.config.weeklyTokens} every week</>}.
-          {" "}Already have an account? The same button signs you in.
-        </p>
-        <GoogleButton auth={auth} theme={theme} width={260} />
-      </div>
-    ) : (
-      <p className="signin">Sign-in isn&apos;t set up on this server yet, so builds are unavailable. Its operator needs to set GOOGLE_CLIENT_ID.</p>
-    )
+  // Once signed in, send what was waiting, exactly as it now reads in the box.
+  const startWaitingBuild = useEffectEvent(() => {
+    const waiting = startAfterSignIn.current
+    closeSignIn()
+    if (waiting && value.trim()) void handleSubmit()
+  })
+  useEffect(() => {
+    if (!signedIn) return
+    const timer = setTimeout(startWaitingBuild, 0)
+    return () => clearTimeout(timer)
+  }, [signedIn])
+
+  const blocked = needsSignIn && !auth.config?.googleClientId ? (
+    <p className="signin">Sign-in isn&apos;t set up on this server yet, so builds are unavailable. Its operator needs to set GOOGLE_CLIENT_ID.</p>
   ) : short ? (
     // Out of credits: say so where the user is about to type, with the way out.
     <div className="signin">
@@ -318,20 +342,35 @@ export function Console({ footer, features }: ConsoleProps) {
     </div>
   ) : null
 
+  const freeBuilds = needsSignIn && cost > 0 ? Math.floor((auth.config?.signupTokens ?? 0) / cost) : 0
+  const resumeHash = mode === "prompt" && value.trim() ? `#prompt=${encodeURIComponent(value.trim())}`
+    : mode === "pr" && prRepo.trim() ? `#pr=${encodeURIComponent(prRepo.trim())}`
+      : mode === "deploy" ? "#deploy" : ""
+
   const promptBase: Omit<PromptBoxProps, "inputRef"> = {
     mode,
-    setMode: (next) => { setMode(next); setError("") },
+    setMode: (next) => { setMode(next); setError(""); closeSignIn() },
     value,
     setValue: mode === "deploy" ? setRepositoryUrl : mode === "pr" ? setPrText : setPromptText,
     onSubmit: handleSubmit,
     submitting: isSubmitting || prBusy,
-    canSubmit: !isSubmitting && !prBusy && !needsSignIn && (
+    canSubmit: !isSubmitting && !prBusy && (
       mode !== "pr" || prTarget ? value.trim().length > 0
         // A new pull request needs a repository, and a description unless an issue link gives one.
         : prRepo.trim().length > 0 && (value.trim().length > 0 || hasIssueLink(prRepo))
     ),
     costLabel: !auth.config ? "" : !billing ? "Free" : `${cost} credit${cost === 1 ? "" : "s"}${signedIn ? ` · ${balance} left` : ""}`,
     blocked,
+    signIn: signInFor && !signedIn && !auth.checking ? (
+      <SignInStep
+        auth={auth}
+        theme={theme}
+        next={signInFor === "account" ? "account" : mode === "pr" ? "resend" : "start"}
+        cost={cost}
+        resumeUrl={`${SITE_URL}/${resumeHash}`}
+        onClose={closeSignIn}
+      />
+    ) : null,
     error,
     pr: {
       available: Boolean(auth.config?.github),
@@ -390,7 +429,7 @@ export function Console({ footer, features }: ConsoleProps) {
   return (
     <div className="app" data-screen={build ? "build" : "home"}>
       <FluidBackground theme={theme} />
-      <Header auth={auth} theme={theme} setTheme={setTheme} onHome={goHome} running={running} waiting={waiting}>
+      <Header auth={auth} theme={theme} setTheme={setTheme} onHome={goHome} onSignIn={() => askToSignIn("account")} running={running} waiting={waiting}>
         {build && (
           <>
             <button type="button" className="icon-btn back" onClick={goHome} aria-label="Back to home">
@@ -437,7 +476,7 @@ export function Console({ footer, features }: ConsoleProps) {
         />
       ) : (
         <>
-          <Home prompt={{ ...promptBase, inputRef: heroInput }} builds={builds} onOpen={open}>{features}</Home>
+          <Home prompt={{ ...promptBase, inputRef: heroInput }} freeBuilds={freeBuilds} builds={builds} onOpen={open}>{features}</Home>
           {footer}
         </>
       )}

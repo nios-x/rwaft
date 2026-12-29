@@ -10,19 +10,21 @@ import { PromptBox, type PromptBoxProps } from "./PromptBox"
 const EXAMPLES = [
 	"A menu page for a small café",
 	"A habit tracker with streaks",
-	"An RSVP page for a party",
+	"A birthday page for a friend",
 	"A portfolio for a photographer",
 ]
 
 interface HomeProps {
 	prompt: PromptBoxProps
+	/** Builds a new account gets free, shown to signed-out visitors; 0 shows nothing. */
+	freeBuilds: number
 	builds: BuildView[]
 	onOpen: (id: string) => void
 	/** Server-rendered content after the builds: the feature cards. */
 	children?: ReactNode
 }
 
-export function Home({ prompt, builds, onOpen, children }: HomeProps) {
+export function Home({ prompt, freeBuilds, builds, onOpen, children }: HomeProps) {
 	return (
 		<main className="home">
 			<section className="hero" id="start" aria-labelledby="hero-title">
@@ -43,6 +45,9 @@ export function Home({ prompt, builds, onOpen, children }: HomeProps) {
 							</button>
 						))}
 					</div>
+				)}
+				{freeBuilds > 0 && !prompt.signIn && (
+					<p className="hero-note">Your first {freeBuilds === 1 ? "build is" : `${freeBuilds} builds are`} free. You sign in with Google when you send it.</p>
 				)}
 			</section>
 
