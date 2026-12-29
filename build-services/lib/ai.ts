@@ -185,7 +185,13 @@ const MAX_RETRIES = parseInt(process.env.AI_MAX_RETRIES || "3", 10)
 const RETRY_BASE_MS = 2_000
 const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS || 60_000)
 
-async function sleep(ms: number) { return new Promise(r => setTimeout(r, ms)) }
+/** Waits, or returns early when `signal` aborts. */
+async function sleep(ms: number, signal?: AbortSignal) {
+	return new Promise<void>((resolve) => {
+		const timer = setTimeout(resolve, ms)
+		signal?.addEventListener("abort", () => { clearTimeout(timer); resolve() }, { once: true })
+	})
+}
 
 /**
  * Process-wide memory of rate-limited keys. Without it every call re-asks each
@@ -260,7 +266,9 @@ async function callWithRetry(
 	tools: ChatCompletionTool[] | undefined,
 	exhaustedEntries: Set<string>,
 	timeoutMs = AI_TIMEOUT_MS,
-	reasoningEffort?: "low" | "medium" | "high"
+	reasoningEffort?: "low" | "medium" | "high",
+	/** The caller giving up: ends the call at once, with no retry and no mark against the model. */
+	signal?: AbortSignal
 ) {
 	// Dropped for the rest of this call if a model rejects the parameter.
 	let effort = reasoningEffort
@@ -296,6 +304,7 @@ async function callWithRetry(
 			let stalls = 0
 
 			while (true) {
+				signal?.throwIfAborted()
 				const now = Date.now()
 				const live = keys.filter((entry) => usable(entry, now) && !tried.has(idOf(entry)))
 				if (live.length === 0) break
@@ -314,9 +323,10 @@ async function callWithRetry(
 						messages,
 						...(tools ? { tools } : {}),
 						...(effort ? { reasoning_effort: effort } : {})
-					}, { signal: controller.signal })
+					}, { signal: signal ? AbortSignal.any([controller.signal, signal]) : controller.signal })
 					return response
 				} catch (error: unknown) {
+					signal?.throwIfAborted()
 					const status = (error as any)?.status
 					const timedOut = controller.signal.aborted
 					const errorResponse = getErrorResponse(error)
@@ -387,7 +397,7 @@ async function callWithRetry(
 			// should not all come back at the same moment and fail together again.
 			const delay = Math.round(backoff / 2 + Math.random() * (backoff / 2))
 			serverLog(`  [ai] Every model failed this round; retrying in ${delay}ms...`)
-			await sleep(delay)
+			await sleep(delay, signal)
 		}
 	}
 	// The job's error reaches the user, so the provider detail stays in the server log.
@@ -865,6 +875,8 @@ export interface CompleteOptions {
 	/** Shown in the log, e.g. "plan" or "page Home". */
 	label: string
 	timeoutMs?: number
+	/** Ends the call, retries included, when it aborts. */
+	signal?: AbortSignal
 }
 
 /**
@@ -879,7 +891,7 @@ const REASONING_EFFORT = (process.env.AI_REASONING_EFFORT ?? "low") as "low" | "
  * Everything the model needs is in the prompt, so it never spends a turn
  * discovering the project, and the whole answer arrives in a single response.
  */
-export async function complete({ system, user, label, timeoutMs = GENERATION_TIMEOUT_MS }: CompleteOptions): Promise<string> {
+export async function complete({ system, user, label, timeoutMs = GENERATION_TIMEOUT_MS, signal }: CompleteOptions): Promise<string> {
 	const started = Date.now()
 	const response = await callWithRetry(
 		getModelChain(),
@@ -887,7 +899,8 @@ export async function complete({ system, user, label, timeoutMs = GENERATION_TIM
 		undefined,
 		new Set<string>(),
 		timeoutMs,
-		REASONING_EFFORT || undefined
+		REASONING_EFFORT || undefined,
+		signal
 	)
 	const content = response.choices[0]?.message?.content ?? ""
 	const usage = response.usage
@@ -917,7 +930,7 @@ const MAX_TOOL_ROUNDS = Math.max(1, Number(process.env.COMPONENT_TOOL_ROUNDS || 
  * returns one. After MAX_TOOL_ROUNDS rounds further calls are refused once,
  * and the response after that is the answer whatever it holds.
  */
-export async function completeWithTools({ system, user, label, timeoutMs = GENERATION_TIMEOUT_MS, tools }: CompleteOptions & { tools: ToolSet }): Promise<string> {
+export async function completeWithTools({ system, user, label, timeoutMs = GENERATION_TIMEOUT_MS, signal, tools }: CompleteOptions & { tools: ToolSet }): Promise<string> {
 	const started = Date.now()
 	const modelChain = getModelChain()
 	const exhaustedEntries = new Set<string>()
@@ -927,7 +940,7 @@ export async function completeWithTools({ system, user, label, timeoutMs = GENER
 	let toolCalls = 0
 
 	for (let round = 1; ; round++) {
-		const response = await callWithRetry(modelChain, messages, tools.definitions, exhaustedEntries, timeoutMs, REASONING_EFFORT || undefined)
+		const response = await callWithRetry(modelChain, messages, tools.definitions, exhaustedEntries, timeoutMs, REASONING_EFFORT || undefined, signal)
 		recordUsage(response.usage)
 		inputTokens += response.usage?.prompt_tokens ?? 0
 		outputTokens += response.usage?.completion_tokens ?? 0
