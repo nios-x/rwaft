@@ -12,13 +12,15 @@ interface HeaderProps {
 	theme: Theme
 	setTheme: (theme: Theme) => void
 	onHome: () => void
+	/** Opens the console's sign-in step; pages that place their own Google button leave it out. */
+	onSignIn?: () => void
 	running: number
 	waiting: number
 	/** Workspace only: the build's title and status, between the logo and the actions. */
 	children?: ReactNode
 }
 
-export function Header({ auth, theme, setTheme, onHome, running, waiting, children }: HeaderProps) {
+export function Header({ auth, theme, setTheme, onHome, onSignIn, running, waiting, children }: HeaderProps) {
 	const { config, account } = auth
 	const billing = Boolean(config?.billing)
 
@@ -53,7 +55,7 @@ export function Header({ auth, theme, setTheme, onHome, running, waiting, childr
 				>
 					{theme === "dark" ? <SunIcon /> : <MoonIcon />}
 				</button>
-				<AccountPill auth={auth} theme={theme} />
+				<AccountPill auth={auth} theme={theme} onSignIn={onSignIn} />
 			</div>
 		</header>
 	)

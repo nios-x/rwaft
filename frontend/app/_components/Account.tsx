@@ -59,7 +59,7 @@ export function GoogleButton({ auth, theme, width = 220 }: { auth: AccountState;
 }
 
 /** Top-right: who is signed in, with their balance and the way out. */
-export function AccountPill({ auth, theme }: { auth: AccountState; theme: Theme }) {
+export function AccountPill({ auth, theme, onSignIn }: { auth: AccountState; theme: Theme; onSignIn?: () => void }) {
 	const { config, account, checking } = auth
 	const [open, setOpen] = useState(false)
 	const root = useRef<HTMLDivElement>(null)
@@ -81,8 +81,9 @@ export function AccountPill({ auth, theme }: { auth: AccountState; theme: Theme 
 	if (!config) return <div className="account-pill account-pill--ghost" aria-hidden="true" />
 	if (!account) {
 		if (checking) return <div className="account-pill account-pill--ghost" aria-label="Checking your session" />
-		// With billing on, the prompt box already shows the sign-in button where the action is.
-		if (!config.googleClientId || config.billing) return null
+		if (!config.googleClientId) return null
+		// With billing on, Google's button waits in the sign-in step (or on the page itself).
+		if (config.billing) return onSignIn ? <button type="button" className="pill-btn pill-btn--ink header-signin" onClick={onSignIn}>Sign in</button> : null
 		return <GoogleButton auth={auth} theme={theme} width={196} />
 	}
 

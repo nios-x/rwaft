@@ -42,8 +42,10 @@ export interface PromptBoxProps {
 	canSubmit: boolean
 	/** e.g. "1 credit · 4 left" or "Free"; empty while the server config loads. */
 	costLabel: string
-	/** Replaces the box when building is not possible yet (signed out, misconfigured). */
+	/** Replaces the box when building is not possible (out of credits, misconfigured). */
 	blocked: ReactNode | null
+	/** The sign-in step, under the box, once a signed-out visitor sends something. */
+	signIn: ReactNode | null
 	error: string
 	inputRef: RefObject<HTMLTextAreaElement | null>
 	pr: PullRequestFields
@@ -203,6 +205,7 @@ export function PromptBox(props: PromptBoxProps & { size: "hero" | "compact"; pl
 					</div>
 				</form>
 			)}
+			{props.signIn}
 			{props.notice && <div className="prompt-notice" role="status">{props.notice}</div>}
 			{error && <p className="prompt-error" role="alert">{error}</p>}
 		</div>
