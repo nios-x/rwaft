@@ -18,6 +18,8 @@ FROM oven/bun:1-debian
 # node/npm: the worker shells out to npm to install and build *user* projects.
 # git:      simple-git clones submitted repositories.
 # tini:     reaps zombies and forwards SIGTERM so graceful shutdown runs.
+#           711: a program its user can't read runs non-dumpable, so a user build
+#           can't read the secrets in its environment through /proc/1/environ.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     git \
@@ -25,6 +27,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tini \
     && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
+    && chmod 711 /usr/bin/tini \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 

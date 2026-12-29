@@ -12,6 +12,8 @@ FROM oven/bun:1-debian
 
 # The worker shells out to npm to install and build *user* projects, so it needs
 # a real Node toolchain in addition to Bun.
+# tini is 711: a program its user can't read runs non-dumpable, so a user build
+# can't read the secrets in its environment through /proc/1/environ.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     git \
@@ -19,6 +21,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tini \
     && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
+    && chmod 711 /usr/bin/tini \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
