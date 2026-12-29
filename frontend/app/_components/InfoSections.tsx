@@ -137,7 +137,7 @@ export function faqFor(pricing: Pricing): Faq[] {
 		},
 		{
 			question: "Can I change my app after it's built?",
-			answer: "Yes. Send a follow-up message in the same chat, like “make the header darker” or “add a contact page”, and rwaft edits the app and publishes the new version. Its code is kept for a while after each build so it can be changed; after that, describe the whole app again to rebuild it.",
+			answer: "Yes. Send a follow-up message in the same chat, like “make the header darker” or “add a contact page”, and rwaft edits the app and publishes the new version at the same link. Its code is kept for 30 days after each build so it can be changed; after that, describe the whole app again to rebuild it.",
 		},
 		{
 			question: "Can I deploy my own GitHub repository?",

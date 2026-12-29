@@ -8,7 +8,7 @@ import { useBuildLogs } from "../../lib/useBuildLogs"
 import { useAccount } from "../../lib/useAccount"
 import { useLine } from "../../lib/useLine"
 import { useTheme } from "../../lib/useTheme"
-import { addRecentBuild, buildTitle, settleRecentBuild, useRecentBuilds } from "../../lib/recentBuilds"
+import { addRecentBuild, buildTitle, setRecentBuildPreview, settleRecentBuild, useRecentBuilds } from "../../lib/recentBuilds"
 import { deriveProgress, type BuildKind } from "../../lib/stages"
 import { repositoryLabel, usePullRequest, type PullRequestInput } from "../../lib/usePullRequest"
 import { useRepoBranches } from "../../lib/useRepoBranches"
@@ -274,7 +274,7 @@ export function Console({ footer, features }: ConsoleProps) {
         headers: { "Content-Type": "application/json", "X-User-Id": userId, ...auth.authHeaders() },
         body: JSON.stringify(mode === "deploy" ? { url: source, userId } : { prompt: source, userId, ...(editTarget ? { from: editTarget } : { components: componentMode }) }),
       })
-      const result = await readApiJson<{ id?: string; url?: string; message?: string; code?: string; balance?: number; charged?: number }>(response)
+      const result = await readApiJson<{ id?: string; url?: string; siteUrl?: string; rootId?: string; firstUrl?: string; message?: string; code?: string; balance?: number; charged?: number }>(response)
 
       if (response.status === 402) {
         if (typeof result.balance === "number") auth.setBalance(result.balance)
@@ -283,9 +283,10 @@ export function Console({ footer, features }: ConsoleProps) {
       if (response.status === 401 && result.code === "sign_in_required") void refresh()
       if (!response.ok || !result.id || !result.url) throw new Error(result.message || "The build could not be started")
 
-      addRecentBuild({ id: result.id, kind: mode, url: result.url, at: Date.now(), charged: result.charged ?? 0, source, ...(editTarget ? { parentId: editTarget } : {}) })
+      addRecentBuild({ id: result.id, kind: mode, url: result.siteUrl ?? result.url, ...(result.siteUrl ? { previewUrl: result.url } : {}), at: Date.now(), charged: result.charged ?? 0, source, ...(editTarget ? { parentId: editTarget } : {}) })
       setOpenId(result.id)
       setView("chat")
+      if (result.rootId && result.firstUrl) setRecentBuildPreview(result.rootId, result.firstUrl)
       if (mode === "prompt") setPromptText("")
       else setRepositoryUrl("")
       if (result.charged && auth.account) auth.setBalance(auth.account.tokens - result.charged)

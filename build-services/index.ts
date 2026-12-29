@@ -44,6 +44,7 @@ import {
 } from "./lib/joblog.ts"
 import { run, installDependencies, buildProject } from "./lib/run.ts"
 import { withBuildSlot, buildSlotStats } from "./lib/jobslot.ts"
+import { publishVersion } from "./lib/sites.ts"
 import { restoreSourceSnapshot, saveSourceSnapshot } from "./lib/source.ts"
 import { resolvePhotos } from "./lib/photos.ts"
 import { editApp } from "./lib/edit.ts"
@@ -115,6 +116,10 @@ interface JobPayload {
 	prompt?: string
 	/** A prompt job that changes this earlier build instead of starting a new app. */
 	baseId?: string
+	/** A change: the project it belongs to, whose permanent link moves to this version once it is live. */
+	rootId?: string
+	/** A change: when it was asked for (epoch ms), so an older request never replaces a newer one. */
+	requestedAt?: number
 	/** A new app's design system and components (lib/components.ts ComponentMode). Unset: COMPONENT_MODE decides, then Minimalist. */
 	components?: ComponentMode
 	/** The older boolean form, from jobs queued before `components`: true is shadcn, false is off. */
@@ -862,6 +867,8 @@ function parsePayload(raw: string, label: string): JobPayload | null {
 			url: parsed.url,
 			prompt: parsed.prompt,
 			baseId: typeof parsed.baseId === "string" && /^[a-z0-9]{8}$/.test(parsed.baseId) ? parsed.baseId : undefined,
+			rootId: typeof parsed.rootId === "string" && /^[a-z0-9]{8}$/.test(parsed.rootId) ? parsed.rootId : undefined,
+			requestedAt: Number.isSafeInteger(parsed.requestedAt) && parsed.requestedAt > 0 ? parsed.requestedAt : undefined,
 			components: isComponentMode(parsed.components) ? parsed.components : undefined,
 			componentTools: typeof parsed.componentTools === "boolean" ? parsed.componentTools : undefined,
 			repo: typeof parsed.repo?.owner === "string" && typeof parsed.repo?.name === "string"
@@ -1143,6 +1150,13 @@ const promptWorker = () => pump("prompt", "prompt", PROMPT_QUEUE, PROMPT_PROCESS
 		await saveSourceSnapshot(redis, payload.id, payload.userId, projectDir, { plan, history }).catch((error) => {
 			jobLog(`Could not keep the source for changes and GitHub export: ${(error as Error).message}`, "warn")
 		})
+	}
+
+	// Last, so the project's link only ever moves to a version that is complete.
+	// If it can't move, the change isn't live where people look for it: the job fails and is refunded.
+	if (payload.baseId && payload.rootId) {
+		const moved = await publishVersion(payload.rootId, payload.id, payload.requestedAt ?? Date.now())
+		jobLog(moved ? "Your site's link now shows this version" : "A newer change is already live, so your site's link stays on that one", moved ? "success" : "info")
 	}
 })
 

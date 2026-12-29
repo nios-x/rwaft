@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 
 /**
- * Accounts, credits, sessions, key-value records, deployments and logs, run
+ * Accounts, credits, sessions, key-value records, deployments, permanent links and logs, run
  * against a real Postgres.
  *
  * Opt in with TEST_DATABASE_URL. Each run creates its own schema
@@ -20,12 +20,14 @@ type Db = typeof import("./db.ts")
 type Accounts = typeof import("./accounts.ts")
 type Deployments = typeof import("./deployments.ts")
 type Logs = typeof import("./logstream.ts")
+type Sites = typeof import("./sites.ts")
 
 describe.skipIf(!testUrl)("Postgres storage", () => {
 	let db: Db
 	let accounts: Accounts
 	let deployments: Deployments
 	let logs: Logs
+	let sites: Sites
 
 	beforeAll(async () => {
 		process.env.DATABASE_URL = testUrl
@@ -35,6 +37,7 @@ describe.skipIf(!testUrl)("Postgres storage", () => {
 		accounts = await import("./accounts.ts")
 		deployments = await import("./deployments.ts")
 		logs = await import("./logstream.ts")
+		sites = await import("./sites.ts")
 		// Belt and braces: never touch anything but this run's schema.
 		expect(db.T.accounts).toBe(`${SCHEMA}.accounts`)
 		await db.getDb()
@@ -214,6 +217,49 @@ describe.skipIf(!testUrl)("Postgres storage", () => {
 		test("anonymous builds aren't recorded", async () => {
 			await deployments.recordDeployment("u-anon", { id: "anon1", kind: "prompt", url: "", source: "", charged: 0 })
 			expect(await db.q(`select id from ${db.T.deployments} where id = 'anon1'`)).toHaveLength(0)
+		})
+	})
+
+	describe("permanent links", () => {
+		// What the worker writes once a version is uploaded (build-services/lib/sites.ts, tested there).
+		const show = (root: string, live: string, previous: string | null = null) =>
+			db.q(`insert into ${db.T.sites} (root, live, previous, requested_at) values ($1, $2, $3, 1)
+				on conflict (root) do update set live = excluded.live, previous = excluded.previous`, [root, live, previous])
+
+		test("an address serves its own build until a change takes it over", async () => {
+			expect(await sites.versionsAt("site0001")).toEqual(["site0001"])
+			await show("site0002", "vers0002")
+			expect(await sites.versionsAt("site0002")).toEqual(["vers0002", "site0002"])
+			await show("site0003", "vers0005", "vers0004")
+			expect(await sites.versionsAt("site0003")).toEqual(["vers0005", "vers0004", "site0003"])
+			// A version's own link is its own.
+			expect(await sites.versionsAt("vers0004")).toEqual(["vers0004"])
+		})
+
+		test("a new version shows at the address within seconds", async () => {
+			await show("site0004", "vers0006")
+			expect((await sites.versionsAt("site0004"))[0]).toBe("vers0006")
+			await show("site0004", "vers0007", "vers0006")
+			await Bun.sleep(3_100)
+			expect((await sites.versionsAt("site0004"))[0]).toBe("vers0007")
+		})
+
+		test("a change joins its project, also after the project left the dashboard", async () => {
+			const owner = (await accounts.upsertGoogleAccount(profile("links"))).account.id
+			await deployments.recordDeployment(owner, { id: "root0001", kind: "prompt", url: "", source: "a site", charged: 1 })
+			await deployments.recordDeployment(owner, { id: "chng0001", kind: "prompt", url: "", source: "change", charged: 1, parent: "root0001", root: await sites.rootOf("root0001") })
+			expect(await sites.rootOf("chng0001")).toBe("root0001")
+			await show("root0001", "chng0001")
+			await deployments.removeDeployments(owner, "root0001", true)
+			expect(await sites.rootOf("chng0001")).toBe("root0001")
+			expect(await sites.versionsAt("root0001")).toEqual(["chng0001", "root0001"])
+			expect(await sites.rootOf("unknown1")).toBe("unknown1")
+		})
+
+		test("only changed projects are listed with an address of their own", async () => {
+			await show("root0002", "chng0002")
+			expect(await sites.changedProjects(["root0002", "root0002", "root0003"])).toEqual(new Set(["root0002"]))
+			expect(await sites.changedProjects([])).toEqual(new Set())
 		})
 	})
 

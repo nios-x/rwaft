@@ -29,7 +29,7 @@ export const SITE_DESCRIPTION =
  * changed, for the sitemap. A lastmod that moves on every request teaches
  * search engines to ignore it; update this with the copy.
  */
-export const CONTENT_UPDATED = "2026-10-24"
+export const CONTENT_UPDATED = "2026-12-29"
 
 /**
  * The X account the footer and the legal pages send privacy and support
@@ -49,4 +49,4 @@ const sourceRepo = process.env.NEXT_PUBLIC_SOURCE_REPO_URL
 export const SOURCE_REPO_URL = (sourceRepo === undefined ? "https://github.com/nios-x/rwaft" : sourceRepo.trim()).replace(/\/+$/, "")
 
 /** When the privacy policy and terms last changed. Update it with them. */
-export const LEGAL_UPDATED = "2026-10-22"
+export const LEGAL_UPDATED = "2026-12-29"

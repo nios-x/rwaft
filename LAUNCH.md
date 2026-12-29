@@ -51,7 +51,7 @@ Launch on a Tuesday–Thursday, 00:01 Pacific. Reply to every comment that day.
   >
   > Stack: generated apps are React + TypeScript on Vite with Tailwind. The pipeline is a Bun API and worker in Docker (Render), with builds queued one at a time per worker. The site is Next.js on Vercel. It can also deploy a public Vite or Create React App repo, and it patches the usual CRA-on-modern-Node build failures.
   >
-  > Limits, honestly: front end only (no database, no auth, no payments), sites are public, there are no custom domains yet, and code is kept for 24 hours after a build. Two free credits on sign-up.
+  > Limits, honestly: front end only (no database, no auth, no payments), sites are public, there are no custom domains yet, and a site can be edited for 30 days after its last build. Two free credits on sign-up.
   >
   > Happy to answer anything about the repair loop or the queue.
 

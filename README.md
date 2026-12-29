@@ -145,6 +145,7 @@ flowchart TB
 - **Queues**:
   - `rwaft:deploy`: Ingests IDs of Git projects ready for compilation.
   - `rwaft:prompt`: Ingests `{ id, prompt }` payloads for AI generation.
+- **Permanent links**: a project's first build gives it its address. When a follow-up change goes live, the worker points that address at the new version (`rwaft.sites`, `lib/sites.ts` in both services) and the proxy serves it from there; while the change builds, or if it fails, the address keeps serving the version before. Every version also answers at its own `<id>`, and the first one at `<id>-v1` once the address has moved on. A generated site's source is kept for 30 days after each build (`SOURCE_TTL_SECONDS`), which is how long it can be changed.
 - **Status Registry**: rows `status:<id>` (`queued` | `building` | `ready` | `failed`) in Postgres's expiring key-value table, kept for 24 hours (`STATUS_TTL_SECONDS`).
 
 ### 4. Distributed Build & Compilation Worker

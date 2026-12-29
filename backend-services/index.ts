@@ -8,7 +8,7 @@ import type { Request, Response } from "express"
 import { simpleGit } from "simple-git"
 import "dotenv/config"
 
-import { genId, genUserId, getAllFileNames, isDeploymentId, isUserId, validateRepositoryUrl } from "./lib/utils.ts"
+import { firstVersionId, genId, genUserId, getAllFileNames, isDeploymentId, isUserId, validateRepositoryUrl } from "./lib/utils.ts"
 import { uploadFile } from "./lib/upload.ts"
 import { getRawAssetUrl } from "./lib/cloudinary.ts"
 import { closeRedis, getRedisClient, isRedisHealthy } from "./lib/redis.ts"
@@ -58,6 +58,7 @@ import {
 } from "./lib/billing.ts"
 import { joinLine, leaveLine, linePosition } from "./lib/queue.ts"
 import { listUsers, requireAdmin } from "./lib/admin.ts"
+import { changedProjects, rootOf, versionsAt } from "./lib/sites.ts"
 import { listDeployments, recordDeployment, removeDeployments, updateDeployment } from "./lib/deployments.ts"
 import { notifySignup, verifySignupAlert } from "./lib/alerts.ts"
 import {
@@ -225,6 +226,16 @@ const buildDeploymentUrl = (req: Request, id: string): string =>
 		: `${publicOrigin(req)}/${id}/`
 
 /**
+ * A project's first version, after a change has taken over its address (see
+ * lib/sites.ts). Path-based hosting bakes `/<id>/` into the build, so there
+ * the first version is asked for at its own path instead of under a new name.
+ */
+const firstVersionUrl = (req: Request, id: string): string =>
+	USE_WILDCARD_SUBDOMAINS
+		? `https://${id}-v1.${DEPLOYMENT_DOMAIN}/`
+		: `${buildDeploymentUrl(req, id)}?version=1`
+
+/**
  * The base path the built site's assets are served from.
  *
  * Vite and CRA bake absolute asset URLs into index.html at build time. Under
@@ -329,10 +340,13 @@ const sendCloudinaryFile = async (id: string, filePath: string, res: Response) =
 	// font loads working whatever origin the page was served from.
 	res.setHeader("Access-Control-Allow-Origin", "*")
 	// Hashed build assets are immutable; HTML must always be revalidated so a
-	// redeploy is visible immediately.
+	// redeploy is visible immediately. Anything else (public/ files, a favicon)
+	// keeps its name when a change replaces it at the same address.
 	res.setHeader(
 		"Cache-Control",
-		extension === "html" ? "no-cache" : "public, max-age=31536000, immutable"
+		extension === "html" ? "no-cache"
+			: /^(assets|static)\//.test(filePath) ? "public, max-age=31536000, immutable"
+			: "public, max-age=300"
 	)
 	// Pages are small and need the badge spliced in, so they are buffered;
 	// `send` sets the length of what is actually sent.
@@ -875,7 +889,7 @@ app.post(
 					res.status(404).json({
 						status: "failed",
 						code: "source_expired",
-						message: "This app's code is no longer kept (it's kept for a day after each build), so it can't be changed. Go back home and describe the whole app to build it again."
+						message: "This app's code is no longer kept (it's kept for 30 days after each build), so it can't be changed. Go back home and describe the whole app to build it again."
 					})
 					return
 				}
@@ -885,6 +899,18 @@ app.post(
 				return
 			}
 			baseId = body.from
+		}
+
+		// A change goes live at the project's own address; found before charging, like the source.
+		let rootId: string | undefined
+		if (baseId) {
+			try {
+				rootId = await rootOf(baseId)
+			} catch (error) {
+				console.error("[prompt] Project lookup failed:", (error as Error).message)
+				res.status(503).json({ status: "failed", message: "Generation service is temporarily unavailable" })
+				return
+			}
 		}
 
 		const userId = resolveUserId(req, res)
@@ -900,7 +926,7 @@ app.post(
 				userId,
 				prompt,
 				// A change edits existing code and never pulls components, so only a new app carries the choice.
-				...(baseId ? { baseId } : components !== undefined ? { components } : componentTools !== undefined ? { componentTools } : {}),
+				...(baseId ? { baseId, rootId, requestedAt: Date.now() } : components !== undefined ? { components } : componentTools !== undefined ? { componentTools } : {}),
 				deploymentUrl,
 				assetBase: assetBaseFor(id),
 				charge
@@ -912,16 +938,19 @@ app.post(
 			return
 		}
 
-		await recordDeployment(res.locals.accountId, { id, kind: "prompt", url: deploymentUrl, source: prompt, parent: baseId, charged: charge?.tokens ?? 0 })
+		await recordDeployment(res.locals.accountId, { id, kind: "prompt", url: deploymentUrl, source: prompt, parent: baseId, root: rootId, charged: charge?.tokens ?? 0 })
 			.catch((error) => console.warn(`[dashboard] Could not record ${id}:`, (error as Error).message))
-		res.status(202).json({ status: "success", id, userId, url: deploymentUrl, charged: charge?.tokens ?? 0, ...(baseId ? { from: baseId } : {}) })
+		res.status(202).json({ status: "success", id, userId, url: deploymentUrl, charged: charge?.tokens ?? 0,
+			// `url` is this version's own link; `siteUrl` is the project's, which moves to it once it's live.
+			...(baseId && rootId ? { from: baseId, rootId, siteUrl: buildDeploymentUrl(req, rootId), firstUrl: firstVersionUrl(req, rootId) } : {})
+		})
 	}
 )
 
 // ── Dashboard: an account's deployments ─────────────────────────────────────
 
 /** Every deployment the signed-in account has made, newest first (lib/deployments.ts). */
-app.get("/me/deployments", async (_req, res) => {
+app.get("/me/deployments", async (req, res) => {
 	res.setHeader("Cache-Control", "no-store")
 	const accountId = res.locals.accountId as string | undefined
 	if (!accountId) {
@@ -929,7 +958,15 @@ app.get("/me/deployments", async (_req, res) => {
 		return
 	}
 	try {
-		res.json({ status: "success", deployments: await listDeployments(accountId) })
+		const deployments = await listDeployments(accountId)
+		const changed = await changedProjects(deployments.filter((deployment) => deployment.kind === "prompt").map((deployment) => deployment.root))
+		res.json({
+			status: "success",
+			// A changed project's address belongs to the project, so its first version is listed at its own.
+			deployments: deployments.map((deployment) => changed.has(deployment.root)
+				? { ...deployment, siteUrl: buildDeploymentUrl(req, deployment.root), ...(deployment.id === deployment.root ? { url: firstVersionUrl(req, deployment.id) } : {}) }
+				: deployment)
+		})
 	} catch (error) {
 		console.error("[dashboard] List failed:", (error as Error).message)
 		res.status(503).json({ status: "failed", message: "Your deployments can't be loaded right now" })
@@ -1610,6 +1647,18 @@ if (isGitHubConfigured) {
 
 // ── Deployed site proxy (registered last: it matches everything) ────────────
 
+/** Everything comes from the first id, except a hashed file: a page opened before a change may still ask for the older version's. */
+async function sendFirstFound(ids: string[], filePath: string, res: Response): Promise<void> {
+	const candidates = /^(assets|static)\//.test(filePath) ? ids : ids.slice(0, 1)
+	for (const [index, id] of candidates.entries()) {
+		try {
+			return await sendCloudinaryFile(id, filePath, res)
+		} catch (error) {
+			if (res.headersSent || index === candidates.length - 1) throw error
+		}
+	}
+}
+
 app.get("/{*splat}", async (req, res) => {
 	const splat = req.params.splat
 	const parts: string[] = (Array.isArray(splat) ? splat : [splat])
@@ -1622,7 +1671,8 @@ app.get("/{*splat}", async (req, res) => {
 	const onDeploymentDomain =
 		USE_WILDCARD_SUBDOMAINS && hostname.endsWith(`.${DEPLOYMENT_DOMAIN.toLowerCase()}`)
 	const label = hostname.split(".")[0] || ""
-	const hostnameId = onDeploymentDomain && isDeploymentId(label) ? label : ""
+	const firstId = onDeploymentDomain ? firstVersionId(label) : null
+	const hostnameId = firstId ?? (onDeploymentDomain && isDeploymentId(label) ? label : "")
 	const deploymentId = hostnameId || parts.shift()
 
 	if (!deploymentId || !isDeploymentId(deploymentId)) {
@@ -1636,9 +1686,22 @@ app.get("/{*splat}", async (req, res) => {
 	// older builds serving instead of 404ing every asset.
 	if (hostnameId && parts[0] === hostnameId) parts.shift()
 
+	// The project's address serves its newest version; the first one has a link of its own by then.
+	const onlyFirst = Boolean(firstId) || (!hostnameId && req.query.version === "1")
+	const versions = onlyFirst ? [deploymentId] : await versionsAt(deploymentId)
+	const moved = versions[0] !== deploymentId
+	if (moved && !hostnameId && !path.extname(parts.at(-1) ?? "")) {
+		// Under path-based hosting a build only runs at the path baked into it. Its files don't move: only the first version asks for them here.
+		const query = req.originalUrl.includes("?") ? req.originalUrl.slice(req.originalUrl.indexOf("?")) : ""
+		res.setHeader("Cache-Control", "no-store")
+		res.redirect(302, `/${[versions[0], ...parts.map(encodeURIComponent)].join("/")}${parts.length === 0 ? "/" : ""}${query}`)
+		return
+	}
+
 	let deploymentStatus: string | null = null
 	try {
-		deploymentStatus = await kv.get(statusKey(deploymentId))
+		// A version only becomes the live one after it has been built.
+		if (!moved) deploymentStatus = await kv.get(statusKey(deploymentId))
 	} catch {
 		// The database is down but the artifacts live on Cloudinary — serve them anyway.
 	}
@@ -1671,13 +1734,13 @@ app.get("/{*splat}", async (req, res) => {
 	}
 
 	try {
-		await sendCloudinaryFile(deploymentId, requestedPath, res)
+		await sendFirstFound(hostnameId ? versions : [deploymentId], requestedPath, res)
 	} catch (error) {
 		// SPA fallback: an extension-less path is a client-side route, so serve
 		// the app shell and let the router handle it.
 		if (!path.extname(requestedPath)) {
 			try {
-				await sendCloudinaryFile(deploymentId, "index.html", res)
+				await sendCloudinaryFile(hostnameId ? versions[0]! : deploymentId, "index.html", res)
 				return
 			} catch { /* fall through to 404 */ }
 		}

@@ -89,6 +89,7 @@ export default function PrivacyPage() {
 			<h2>How long we keep it</h2>
 			<ul>
 				<li>Build logs: about 24 hours.</li>
+				<li>The editable copy of a site&apos;s code and the requests behind it: 30 days after each build.</li>
 				<li>Sign-in sessions: up to 30 days, or until you sign out.</li>
 				<li>Your account and credit balance: for as long as the account exists.</li>
 				<li>Built websites and project files: until you ask us to delete them, or we remove them under our terms.</li>

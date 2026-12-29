@@ -8,7 +8,7 @@ import { USE_CASES } from "./useCases"
  * after it changes, and the GitHub page only exists while pushing works.
  *
  * Facts come from the pipeline itself: up to five pages (PLAN_MAX_PAGES),
- * source kept for a day, repo deploys needing a root package.json with a
+ * source kept for 30 days, repo deploys needing a root package.json with a
  * `build` script and installed with npm, one build at a time in a shared line.
  */
 
@@ -161,15 +161,16 @@ export function docsFor(pricing: Pricing): Article[] {
 					],
 				},
 				{
-					heading: "Every version gets a new link",
+					heading: "Your link stays the same",
 					body: [
-						"A change publishes the new version at a new link. Share the latest one, and update it anywhere you've posted it, like your bio or a QR code.",
+						"A change goes live at the link your site already has, so your bio, your Google listing or a printed QR code keeps working. While a change is being built, visitors see the version before it, and if the build fails they keep seeing it.",
+						"Every version also keeps a link of its own, listed under the project in your dashboard.",
 					],
 				},
 				{
-					heading: "Changes work for a day",
+					heading: "Changes work for 30 days",
 					body: [
-						"rwaft keeps a site's code for a day after each build, and follow-ups edit it within that time. After that, describe the whole site again and rwaft builds it fresh.",
+						"rwaft keeps a site's code for 30 days after each build, and every change starts the 30 days again. After that the site stays live, but to change it you'd describe the whole site again and rwaft builds it fresh, at a new link.",
 						...(pricing.github
 							? [{ link: { text: "To keep the code for good,", href: "/docs/push-to-github", label: "push it to GitHub" } }]
 							: []),
@@ -224,7 +225,7 @@ export function docsFor(pricing: Pricing): Article[] {
 					heading: "Domains and new versions",
 					body: [
 						"Custom domains aren't supported yet; each site lives at its own rwaft.live address.",
-						"A follow-up publishes the new version at a new link, so update the link anywhere you've shared it.",
+						"A follow-up goes live at the same link, so there's nothing to update where you've shared it.",
 					],
 				},
 			],
@@ -379,7 +380,7 @@ export function docsFor(pricing: Pricing): Article[] {
 				{
 					heading: "When you can push",
 					body: [
-						"While rwaft still has the build's code: for a day after each build. After that the chat tells you it can no longer be pushed, and you'd describe the site again to get a new build to push.",
+						"While rwaft still has the build's code: for 30 days after each build. After that the chat tells you it can no longer be pushed, and you'd describe the site again to get a new build to push.",
 					],
 				},
 				{
@@ -422,7 +423,7 @@ export function docsFor(pricing: Pricing): Article[] {
 								"Every site is public to anyone with its link",
 								"No custom domains yet",
 								"Up to five pages per site",
-								"A site's code is kept for a day after each build; after that, describe it again to change it",
+								"A site's code is kept for 30 days after each build; after that, describe it again to change it",
 							],
 						},
 					],
