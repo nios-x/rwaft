@@ -144,9 +144,13 @@ services:
       - key: BUILD_ROOT
         value: /tmp/rwaft-builds
 
-      # One user build at a time. The deploy and prompt queues are pumped by two
-      # concurrent loops in this process, so without this a single instance can
-      # be running two npm installs and two bundlers at once.
+      # People's jobs worked on at once. Most of a build is waiting for the AI,
+      # which costs no memory; each extra job means more AI calls at once, so
+      # mind the provider's rate limits before raising it.
+      - key: JOB_CONCURRENCY
+        value: "3"
+      # Installs and bundlers at once, across all of those jobs. These are what
+      # need the memory: keep it at 1 on this plan.
       - key: BUILD_CONCURRENCY
         value: "1"
       # Ceiling for V8's old space in the npm/bundler children. V8 sizes its

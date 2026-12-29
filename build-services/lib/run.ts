@@ -4,6 +4,7 @@ import { readFile, writeFile, rm } from "node:fs/promises"
 import path from "node:path"
 import { childEnv } from "./childenv.ts"
 import { jobLog, jobOutput } from "./joblog.ts"
+import { withBuildSlot } from "./jobslot.ts"
 
 /**
  * Child-process runner.
@@ -119,7 +120,14 @@ function killTree(pid: number | undefined, signal: NodeJS.Signals): void {
 	} catch { /* already dead */ }
 }
 
-export function run(command: string, options: RunOptions): Promise<RunResult> {
+/** Commands that install or bundle: the ones worth a turn. Shared with the AI's own commands (lib/tools.ts). */
+export const isHeavyCommand = (command: string) => /(^|[\s;&|(])(npm|npx|pnpm|yarn|bun|bunx|vite|tsc)\s/.test(`${command} `)
+
+/** Runs a command to its end. An install or a build first waits for its turn (lib/jobslot.ts), which its timeout doesn't count. */
+export const run = (command: string, options: RunOptions): Promise<RunResult> =>
+	isHeavyCommand(command) ? withBuildSlot(() => runNow(command, options)) : runNow(command, options)
+
+function runNow(command: string, options: RunOptions): Promise<RunResult> {
 	const { cwd, env, timeoutMs = COMMAND_TIMEOUT_MS, stream = false, captureForError = true } = options
 
 	return new Promise<RunResult>((resolve, reject) => {

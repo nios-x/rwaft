@@ -43,8 +43,9 @@ import {
 	type JobKind
 } from "./lib/joblog.ts"
 import { run, installDependencies, buildProject } from "./lib/run.ts"
-import { withBuildSlot, buildSlotStats } from "./lib/jobslot.ts"
+import { JOB_CONCURRENCY, buildSlotStats, withJobSlot } from "./lib/jobslot.ts"
 import { hideOwnEnvironment } from "./lib/childenv.ts"
+import { RECHECK_MS, handBack, holdLease, recoverDroppedJobs } from "./lib/recovery.ts"
 import { publishVersion } from "./lib/sites.ts"
 import { restoreSourceSnapshot, saveSourceSnapshot } from "./lib/source.ts"
 import { resolvePhotos } from "./lib/photos.ts"
@@ -826,14 +827,42 @@ async function claimJob(redis: RedisLike, queue: string, processing: string): Pr
 	return typeof reply === "string" ? reply : String(reply)
 }
 
-/** Requeues anything abandoned by a previously crashed worker. */
-async function recoverOrphanedJobs(redis: RedisLike, queue: string, processing: string, label: string) {
-	const orphans = await redis.lRange(processing, 0, -1)
-	if (orphans.length === 0) return
-	console.log(`[${label}] Recovering ${orphans.length} interrupted job(s) from a previous run`)
-	for (const raw of orphans) {
-		await redis.lPush(queue, raw)
-		await redis.lRem(processing, 1, raw)
+/** The jobs this worker is on, as they are in the processing lists. */
+const inHand = new Map<string, { queue: string; processing: string }>()
+
+/** Gives unfinished jobs back to their queues when this worker has to go (lib/recovery.ts). */
+async function handBackJobs(): Promise<number> {
+	if (inHand.size === 0) return 0
+	const redis = createRedisClient({ ping: false })
+	await redis.connect()
+	let count = 0
+	for (const [raw, place] of [...inHand]) if (await handBack(redis, { raw, ...place })) count++
+	redis.destroy()
+	return count
+}
+
+/**
+ * Requeues jobs a crashed worker dropped: when this one starts, and again
+ * while another worker still holds some, in case it dies on them.
+ */
+async function recoverJobs(): Promise<void> {
+	const redis = createRedisClient({ ping: false })
+	redis.on("error", () => { /* retried on the next pass */ })
+	try {
+		await redis.connect()
+		for (let held = 1; held > 0 && !shuttingDown;) {
+			held = 0
+			for (const [label, queue, processing] of [["deploy", DEPLOY_QUEUE, DEPLOY_PROCESSING], ["prompt", PROMPT_QUEUE, PROMPT_PROCESSING], ["pr", PR_QUEUE, PR_PROCESSING]] as const) {
+				const result = await recoverDroppedJobs(redis, queue, processing)
+				if (result.recovered > 0) console.log(`[${label}] Recovering ${result.recovered} interrupted job(s) from a previous run`)
+				held += result.held
+			}
+			// Its own jobs are held too, and leave the count when they end.
+			held = Math.max(0, held - inHand.size)
+			if (held > 0) await new Promise((resolve) => setTimeout(resolve, RECHECK_MS).unref())
+		}
+	} finally {
+		redis.destroy()
 	}
 }
 
@@ -950,7 +979,6 @@ async function pump(
 	// Lives inside BLMOVE, so it is never idle and never needs a PING.
 	const redis = createRedisClient({ ping: false })
 	await redis.connect()
-	await recoverOrphanedJobs(redis, queue, processing, label)
 	console.log(`[${label}] Listening on ${queue}`)
 
 	let backoff = 0
@@ -971,9 +999,13 @@ async function pump(
 		}
 		if (!raw) continue
 
+		inHand.set(raw, { queue, processing })
+		const lease = await holdLease(redis, raw)
 		const payload = parsePayload(raw, label)
 		if (!payload) {
 			await redis.lRem(processing, 1, raw).catch(() => { })
+			await lease.release()
+			inHand.delete(raw)
 			continue
 		}
 
@@ -987,7 +1019,7 @@ async function pump(
 				// this job's own runtime, so it must not count against its
 				// deadline — and the status stays "queued", which is what the
 				// proxy's waiting page already renders.
-				const result = await withBuildSlot(async () => {
+				const result = await withJobSlot(async () => {
 					// Out of the waiting line, into the running set: this is what
 					// moves everyone behind it up a place.
 					await redis.zRem(BUILD_WAITING, id).catch(() => { })
@@ -998,7 +1030,7 @@ async function pump(
 					await updateDeployment(redis, id, { status: "building", startedAt: String(Date.now()) })
 
 					return await withTimeout(handler(payload, redis), JOB_TIMEOUT_MS, `${kind} job ${id}`)
-				})
+				}, { alone: kind === "deploy" })
 
 				await setStatus(id, "ready")
 				const url = result?.url ?? payload.deploymentUrl
@@ -1021,6 +1053,8 @@ async function pump(
 				await fs.rm(projectDir, { recursive: true, force: true }).catch(() => { })
 				// Ack last: until this runs, a crash leaves the job recoverable.
 				await redis.lRem(processing, 1, raw!).catch(() => { })
+				await lease.release()
+				inHand.delete(raw!)
 				await flushLogs()
 				await pruneLogHistory(userId)
 			}
@@ -1334,12 +1368,12 @@ if (!canHandlePullRequests) {
 }
 
 /** Auto-restart a worker with exponential backoff (max 30s). */
-async function runWorkerForever(name: string, worker: () => Promise<void>) {
+async function runWorkerForever(name: string, worker: () => Promise<void>, { once = false } = {}) {
 	let failures = 0
 	while (!shuttingDown) {
 		try {
 			await worker()
-			if (shuttingDown) break
+			if (shuttingDown || once) break
 			failures = 0
 		} catch (error) {
 			if (shuttingDown) break
@@ -1365,9 +1399,15 @@ const shutdown = async (signal: string) => {
 	nudgeWatcher()
 	// Give the in-flight job a bounded window to finish and flush its logs.
 	setTimeout(() => {
-		console.warn("[worker] Shutdown grace period elapsed, forcing exit")
-		process.exit(0)
-	}, Number(process.env.SHUTDOWN_GRACE_MS || 25_000)).unref()
+		// Whatever is left takes minutes, not seconds. Another worker starts it again.
+		void Promise.race([handBackJobs(), new Promise<number>((resolve) => setTimeout(resolve, 3_000, 0))])
+			.then((count) => { if (count > 0) console.warn(`[worker] Handed ${count} unfinished job${count === 1 ? "" : "s"} back to the queue`) })
+			.catch((error) => console.error("[worker] Could not hand unfinished jobs back:", (error as Error).message))
+			.finally(() => {
+				console.warn("[worker] Shutdown grace period elapsed, forcing exit")
+				process.exit(0)
+			})
+	}, Number(process.env.SHUTDOWN_GRACE_MS || 20_000)).unref()
 	await closeLogPublisher().catch(() => { })
 	await closeDb().catch(() => { })
 }
@@ -1376,8 +1416,9 @@ process.on("SIGTERM", () => { void shutdown("SIGTERM") })
 process.on("SIGINT", () => { void shutdown("SIGINT") })
 
 await Promise.all([
+	runWorkerForever("recovery", recoverJobs, { once: true }),
 	runWorkerForever("deploy", deployWorker),
-	runWorkerForever("prompt", promptWorker),
+	...Array.from({ length: JOB_CONCURRENCY }, () => runWorkerForever("prompt", promptWorker)),
 	runWorkerForever("pr", prWorker),
 	runWorkerForever("ci", () => watchChecksForever(createRedisClient, () => shuttingDown))
 ])

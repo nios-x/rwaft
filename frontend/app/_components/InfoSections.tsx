@@ -145,7 +145,7 @@ export function faqFor(pricing: Pricing): Faq[] {
 		},
 		{
 			question: "How long does a build take?",
-			answer: "A few minutes. Builds run one at a time, so if others are ahead of you, you see your place in line and yours starts automatically. You can close the tab; the link works once the site is live.",
+			answer: "Usually a few minutes, and longer for bigger sites. If the builders are busy, you see your place in line and yours starts automatically. You can close the tab; the link works once the site is live.",
 		},
 		{
 			question: "Who can see my site?",

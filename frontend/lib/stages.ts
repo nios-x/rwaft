@@ -78,7 +78,7 @@ export function annotate(message: string, kind: BuildKind, seen: Set<string>): s
 	}
 	const repair = REPAIR_PATTERN.exec(message)
 	if (repair) return `The build hit an error. The AI is reading it and fixing the code (try ${repair[1]} of ${repair[2]}).`
-	if (/^Another build is in progress/.test(message)) return once("wait", "Someone else's build is running. Yours starts the moment it finishes.")
+	if (/^Another build is in progress/.test(message)) return once("wait", "The builders are busy. Yours starts as soon as one is free.")
 	if (/^Starting (deploy|prompt|pr) job/.test(message)) return once("start", kind === "pr" ? "Started on your pull request." : "Your build has started.")
 	if (kind === "pr") {
 		const note = annotatePullRequest(message, once)

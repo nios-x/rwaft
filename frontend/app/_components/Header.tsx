@@ -35,7 +35,7 @@ export function Header({ auth, theme, setTheme, onHome, onSignIn, running, waiti
 
 			<div className="header-right">
 				{(running > 0 || waiting > 0) && (
-					<span className="chip" title="Builds run one at a time; this is the shared line">
+					<span className="chip" title="Everyone's builds share one line">
 						<span className="chip-dot" aria-hidden="true" />
 						{running} building{waiting > 0 ? ` · ${waiting} waiting` : ""}
 					</span>
