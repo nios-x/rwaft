@@ -480,7 +480,7 @@ async function reviewUx(projectDir: string, plan: AppPlan, prompt: string, syste
 	const flagged: Array<{ file: string; content: string; findings: UxFinding[] }> = []
 
 	for (const file of files) {
-		if (!file.endsWith(".tsx")) continue
+		if (!/\.tsx?$/.test(file)) continue
 		const target = path.join(projectDir, file)
 		let content = await fs.readFile(target, "utf-8").catch(() => null)
 		if (content === null) continue

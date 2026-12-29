@@ -407,6 +407,8 @@ BLOCKS: the blocks planned for this page are already in src/components/blocks/, 
 
 STATE: games and tools keep their state in React and show numbers from it. Validate input: no empty or junk entries in lists.
 
+CANVAS: a <canvas> can't read classes or CSS variables; ctx.fillStyle = "var(--card)" is ignored and draws black. Read the value first, getComputedStyle(document.documentElement).getPropertyValue("--card").trim(), and draw with that. Paint the background before anything else, and make sure the default pen or player colour stands out against it.
+
 USABILITY: semantic HTML; <button> for actions and <Link> for navigation; a visible <Label> for every field and its error as text under it; alt text that says what an image shows; everything works with the keyboard; responsive from 360px with sm:, md:, lg:; no horizontal scroll (min-w-0 on flex children, overflow-x-auto around wide tables).
 
 CODE: export default function <PageComponent>(). Import every hook you use from "react". TypeScript with no any. Packages available: react, react-router-dom, lucide-react, and what the blocks and primitives already use; nothing else. Type timers as ReturnType<typeof setInterval>. Clean up effects. Keep each file under about 250 lines and split the rest into src/components/<PageComponent>/ files. Write complete code: never truncate, never "...", never placeholders.`

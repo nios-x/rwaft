@@ -6,7 +6,8 @@
  * Two kinds of result:
  * - fixes it can make itself, without changing what the page means: image
  *   sizes and lazy loading, `transition-all`, `100vh` sections, sample email
- *   domains. These cost nothing, so they always run.
+ *   domains, CSS variables handed to a canvas. These cost nothing, so they
+ *   always run.
  * - findings a model has to fix, because the right fix depends on the page:
  *   an image's alt text, an icon button's name, a clickable <div>, a missing
  *   label, a dead link, invented social proof, decorative emoji, empty AI
@@ -79,6 +80,20 @@ const PICSUM_SIZE = /picsum\.photos\/(?:seed\/[^/"'`\s]+\/)?(\d{2,4})\/(\d{2,4})
 const SAMPLE_DOMAINS = /^(example\.(com|org|net)|.*\.example)$/i
 const EMAIL = /\b([A-Za-z0-9._%+-]+)@((?:[A-Za-z0-9-]+\.)+)(com|net|org|io|co|dev|app|ai|in|uk|de|biz|info|shop|store|cafe|studio|me|us)\b/g
 
+const DRAWS_ON_CANVAS = /\.getContext\(\s*["'`]2d["'`]/
+/** A colour given straight to the 2D context: `ctx.fillStyle = "var(--card)"`, `gradient.addColorStop(0, "var(--card)")`. */
+const CANVAS_COLOUR = /((?:\.(?:fillStyle|strokeStyle|shadowColor)\s*=\s*)|(?:\.addColorStop\(\s*[^,()]+,\s*))(["'`])var\((--[\w-]+)\)\2/g
+/** Reads a token's value in script, which only something that can't use CSS needs to do. */
+const READS_TOKENS = /\.getPropertyValue\(/
+/** A helper that builds the reference from a name: `` return value ? `var(${token})` : fallback ``. Not a style object's `color: …`. */
+const BUILT_REFERENCE = /((?:\breturn|=>|[=?]|\|\|)\s*)`var\(([\w-]*)\$\{\s*([\w.]+)\s*\}\)`/g
+
+const tokenValue = (name: string) => `getComputedStyle(document.documentElement).getPropertyValue(${name}).trim()`
+
+/** JSX style props are CSS, where var() is right. Blanked, so positions still match. */
+const blankStyles = (source: string) =>
+	source.replace(/\bstyle=\{\{[\s\S]*?\}\}/g, (whole) => whole.replace(/[^\n]/g, " "))
+
 export function autofixUx(file: string, source: string, context: UxContext): { content: string; fixes: string[] } {
 	const fixes: string[] = []
 	let content = source
@@ -134,6 +149,24 @@ export function autofixUx(file: string, source: string, context: UxContext): { c
 		emails++
 		return `${local}@${host}example`
 	})
+	// A canvas can't read CSS variables. Given "var(--card)" it keeps its last
+	// colour, black to begin with, and says nothing: a whiteboard with a black
+	// board and a black pen. Hand it the variable's value instead.
+	if (DRAWS_ON_CANVAS.test(content) || READS_TOKENS.test(content)) {
+		let colours = 0
+		content = content.replace(CANVAS_COLOUR, (_whole, lead: string, _quote: string, token: string) => {
+			colours++
+			return `${lead}${tokenValue(`"${token}"`)}`
+		})
+		const outsideStyles = blankStyles(content)
+		content = content.replace(BUILT_REFERENCE, (whole, lead: string, prefix: string, name: string, offset: number) => {
+			if (outsideStyles.slice(offset, offset + whole.length) !== whole) return whole
+			colours++
+			return `${lead}${tokenValue(prefix ? `\`${prefix}\${${name}}\`` : name)}`
+		})
+		if (colours) fixes.push(`gave the canvas real colours in ${colours} place${colours === 1 ? "" : "s"}`)
+	}
+
 	if (emails) fixes.push(`moved ${emails} sample email${emails === 1 ? "" : "s"} to .example`)
 
 	return { content, fixes }
@@ -181,6 +214,10 @@ export function findUxProblems(file: string, source: string, context: UxContext)
 
 	const outlines = [...code.matchAll(/["'`]([^"'`]*?(?<![\w:-])outline-none[^"'`]*)["'`]/g)].filter((match) => !/focus(-visible)?:(ring|outline|border|shadow)/.test(match[1]!))
 	if (outlines.length) findings.push({ rule: "focus-visible", message: `outline-none without a visible focus replacement. Add focus-visible:ring-2 focus-visible:ring-ring (or keep the default outline).` })
+
+	// What autofixUx can't settle: a palette whose "var(--…)" entries may be drawn with, shown as swatches, or both.
+	const unread = DRAWS_ON_CANVAS.test(code) ? blankStyles(code).match(/(["'`])var\(--[\w-]+\)\1/g)?.length ?? 0 : 0
+	if (unread) findings.push({ rule: "canvas-css-variable", message: `${unread} colour${unread === 1 ? "" : "s"} written as "var(--…)" in a file that draws on a canvas. A canvas can't read CSS variables and silently draws in black instead. Before drawing, turn each into its value with getComputedStyle(document.documentElement).getPropertyValue("--name").trim().` })
 
 	const dead = code.match(/\b(href|to)\s*=\s*["'](#|javascript:[^"']*)?["']/g)?.length ?? 0
 	if (dead) findings.push({ rule: "dead-link", message: `${dead} link${dead === 1 ? "" : "s"} going nowhere (href="#" or empty). Point each at a real page, a section id that exists, or remove it.` })

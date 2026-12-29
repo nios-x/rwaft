@@ -27,6 +27,7 @@ These rules decide whether the page works for the person using it. The design di
 - State changes the user waits for say so: "Saving…", "Sending…". Async messages (form results, toasts) sit in an element with `aria-live="polite"`.
 - Every list, search or filter has an empty state that says why it is empty and what to do ("No dishes match "vegan". Clear the filter to see the full menu."). Every error names the problem and the fix.
 - Destructive actions (delete, reset, clear) ask for confirmation in the page or offer undo; never act on the first tap.
+- A `<canvas>` can't read classes or CSS variables: `ctx.fillStyle = "var(--card)"` is ignored and draws black. Read the value first, `getComputedStyle(document.documentElement).getPropertyValue("--card").trim()`, and draw with that. Paint the background before anything else, and check the default pen or player colour stands out against it.
 - Games and tools: keyboard controls for every action, shown on screen; touch controls on small screens; a pause or restart that is always reachable.
 
 ## Forms

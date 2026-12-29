@@ -74,7 +74,7 @@ const RULES: Rule[] = [
 	{ id: "raw-colour", level: "error", pattern: /(?<![&\w])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g, in: "code", keep: hexIsColour,
 		message: "A raw hex colour.", suggestion: "Use a token class: bg-background, bg-card, bg-muted, text-foreground, text-muted-foreground, border, bg-primary, bg-brand, text-brand, text-destructive." },
 	{ id: "raw-colour", level: "error", pattern: /\b(?:rgba?|hsla?|oklch|oklab|hwb)\(/g, in: "code",
-		message: "A raw colour function.", suggestion: "Use a token class (bg-muted, text-muted-foreground, bg-brand, ...); for a canvas, read the token with getComputedStyle and add // design-lint-ignore raw-colour." },
+		message: "A raw colour function.", suggestion: "Use a token class (bg-muted, text-muted-foreground, bg-brand, ...); for a canvas, which can't read var(--…), use the token's value from getComputedStyle(document.documentElement).getPropertyValue(\"--foreground\").trim(), and add // design-lint-ignore raw-colour only where a raw colour is unavoidable." },
 	{ id: "arbitrary-font-size", level: "error", pattern: /\btext-\[\d[^\]]*\]/g, in: "code",
 		message: "An arbitrary font size.", suggestion: "Use the type scale: text-xs, text-sm, text-base, text-lg, text-2xl sm:text-3xl, text-4xl sm:text-5xl md:text-6xl." },
 	{ id: "arbitrary-value", level: "error", pattern: /\b(?:bg|text|border|from|to|via|shadow|ring|fill|stroke)-\[(?!\d)[^\]]*\]/g, in: "code",
