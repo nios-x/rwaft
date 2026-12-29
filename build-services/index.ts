@@ -44,6 +44,7 @@ import {
 } from "./lib/joblog.ts"
 import { run, installDependencies, buildProject } from "./lib/run.ts"
 import { withBuildSlot, buildSlotStats } from "./lib/jobslot.ts"
+import { hideOwnEnvironment } from "./lib/childenv.ts"
 import { publishVersion } from "./lib/sites.ts"
 import { restoreSourceSnapshot, saveSourceSnapshot } from "./lib/source.ts"
 import { resolvePhotos } from "./lib/photos.ts"
@@ -1320,6 +1321,9 @@ process.on("uncaughtException", (error) => {
 process.on("unhandledRejection", (reason) => {
 	console.error("[process] Unhandled rejection:", reason)
 })
+
+if (hideOwnEnvironment()) console.log("[worker] Builds can't read this process's environment")
+else if (process.platform === "linux") console.warn("[worker] Could not hide this process's environment from the builds it runs")
 
 await fs.mkdir(root, { recursive: true })
 await sweepStaleBuilds()

@@ -2,6 +2,7 @@ import fs from "fs/promises"
 import path from "path"
 import { spawn, type ChildProcess } from "node:child_process"
 import type { FileOperation } from "./ai.ts"
+import { childEnv } from "./childenv.ts"
 import { jobLog } from "./joblog.ts"
 import { COMMAND_TIMEOUT_MS, NPM_ENV } from "./run.ts"
 
@@ -122,7 +123,7 @@ async function runCommand(projectDir: string, command: string, background = fals
 	// NPM_ENV keeps devDependencies installable under the worker's
 	// NODE_ENV=production, including for a bare `npm install` the AI types here.
 	// The project overlay is applied last so set_environment_variable still wins.
-	const env = { ...process.env, ...NPM_ENV, ...getEnvOverlay(projectDir) }
+	const env = childEnv({ ...NPM_ENV, ...getEnvOverlay(projectDir) })
 
 	return new Promise((resolve, reject) => {
 		// `detached` puts the command in its own process group so a timeout can

@@ -2,6 +2,7 @@ import { spawn } from "node:child_process"
 import { createHash } from "node:crypto"
 import { readFile, writeFile, rm } from "node:fs/promises"
 import path from "node:path"
+import { childEnv } from "./childenv.ts"
 import { jobLog, jobOutput } from "./joblog.ts"
 
 /**
@@ -129,7 +130,7 @@ export function run(command: string, options: RunOptions): Promise<RunResult> {
 			// Detach so the child gets its own process group we can signal as a unit.
 			detached: !IS_WINDOWS,
 			// NPM_ENV first so an explicit caller override still wins.
-			env: withHeapCap({ ...process.env, ...NPM_ENV, ...env })
+			env: withHeapCap(childEnv({ ...NPM_ENV, ...env }))
 		})
 
 		let output = ""
