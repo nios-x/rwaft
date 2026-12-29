@@ -9,13 +9,15 @@ import type { AppPlan } from "./plan.ts"
 type RedisLike = ReturnType<typeof createRedisClient>
 
 /**
- * How long a generated app's source stays available for "Push to GitHub".
+ * How long a generated app's source stays available for changes and "Push to
+ * GitHub": 30 days from the build, and every change is a build with a copy of
+ * its own, so a site someone keeps up to date never runs out.
  * The project directory is deleted the moment a job ends, so this snapshot is
  * the only copy. It lives in Redis with an expiry, so cleanup cannot be
  * forgotten: the API drops it after a successful push, and Redis drops it
  * otherwise.
  */
-export const SOURCE_TTL_SECONDS = Number(process.env.SOURCE_TTL_SECONDS || 24 * 60 * 60)
+export const SOURCE_TTL_SECONDS = Number(process.env.SOURCE_TTL_SECONDS || 30 * 24 * 60 * 60)
 /**
  * Compressed ceiling. Redis runs with noeviction, so an oversized snapshot
  * would not be evicted: it would make the queues' own writes fail.
@@ -55,6 +57,8 @@ export interface SourceMeta {
 	history: string[]
 }
 
+const keptFor = (seconds: number) => seconds >= 2 * 86_400 ? `${Math.round(seconds / 86_400)} days` : `${Math.round(seconds / 3_600)} hours`
+
 /** Requests kept with a snapshot. The oldest go first; the original prompt always stays. */
 const MAX_HISTORY = 12
 
@@ -87,7 +91,7 @@ export async function saveSourceSnapshot(_redis: RedisLike, jobId: string, owner
 		[jobId, owner, packed.toString("base64"), files.length, JSON.stringify(history), meta.plan ? JSON.stringify(meta.plan) : null, Date.now(), SOURCE_TTL_SECONDS])
 	// Expired snapshots are cleared as new ones are kept, never on a timer.
 	await q(`delete from ${T.sources} where expires_at <= now()`).catch(() => { })
-	jobLog(`Kept the source (${files.length} files) for ${Math.round(SOURCE_TTL_SECONDS / 3600)} hours, so you can change this app or push it to GitHub`)
+	jobLog(`Kept the source (${files.length} files) for ${keptFor(SOURCE_TTL_SECONDS)}, so you can change this app or push it to GitHub`)
 }
 
 /**

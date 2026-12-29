@@ -4,8 +4,8 @@ import os from "node:os"
 import path from "node:path"
 
 /**
- * The worker's Postgres writes: batched build logs and their pruning, and
- * keeping and restoring an app's source.
+ * The worker's Postgres writes: batched build logs and their pruning, keeping
+ * and restoring an app's source, and moving a site's link to a new version.
  *
  * Opt in with TEST_DATABASE_URL. Each run creates its own schema
  * (rwaft_test_<random>) and drops it afterwards; DATABASE_URL from .env is
@@ -19,6 +19,7 @@ describe.skipIf(!testUrl)("worker storage on Postgres", () => {
 	let db: typeof import("./db.ts")
 	let joblog: typeof import("./joblog.ts")
 	let source: typeof import("./source.ts")
+	let sites: typeof import("./sites.ts")
 	let scratch = ""
 
 	beforeAll(async () => {
@@ -29,6 +30,7 @@ describe.skipIf(!testUrl)("worker storage on Postgres", () => {
 		await db.closeDb()
 		joblog = await import("./joblog.ts")
 		source = await import("./source.ts")
+		sites = await import("./sites.ts")
 		expect(db.T.logEvents).toBe(`${SCHEMA}.log_events`)
 		await db.getDb()
 		scratch = await fs.mkdtemp(path.join(os.tmpdir(), "rwaft-storage-test-"))
@@ -90,6 +92,25 @@ describe.skipIf(!testUrl)("worker storage on Postgres", () => {
 		const meta = await source.restoreSourceSnapshot(null as never, "job-src", restored)
 		expect(meta.history).toEqual(["make a site"])
 		expect(await fs.readFile(path.join(restored, "src", "App.tsx"), "utf-8")).toContain("export default function App")
+	})
+
+	test("a kept source lasts 30 days", async () => {
+		const [row] = await db.q<{ days: number }>(`select extract(epoch from expires_at - now()) / 86400 as days from ${db.T.sources} where job_id = 'job-src'`)
+		expect(Math.round(Number(row?.days))).toBe(30)
+	})
+
+	test("a site's link moves to each new version, and never back to an older request", async () => {
+		const shown = async () => (await db.q<{ live: string; previous: string | null }>(`select live, previous from ${db.T.sites} where root = 'root0001'`))[0]
+		expect(await sites.publishVersion("root0001", "chng0001", 1_000)).toBe(true)
+		expect(await shown()).toEqual({ live: "chng0001", previous: null })
+		expect(await sites.publishVersion("root0001", "chng0003", 3_000)).toBe(true)
+		expect(await shown()).toEqual({ live: "chng0003", previous: "chng0001" })
+		// Asked for before chng0003, finished after it.
+		expect(await sites.publishVersion("root0001", "chng0002", 2_000)).toBe(false)
+		expect(await shown()).toEqual({ live: "chng0003", previous: "chng0001" })
+		// A job run twice after a crash changes nothing.
+		expect(await sites.publishVersion("root0001", "chng0003", 3_000)).toBe(true)
+		expect(await shown()).toEqual({ live: "chng0003", previous: "chng0001" })
 	})
 
 	test("an expired source can't be restored", async () => {

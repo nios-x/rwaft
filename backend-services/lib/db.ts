@@ -34,6 +34,7 @@ export const T = {
 	get sessions() { return `${schemaName()}.sessions` },
 	get billingEvents() { return `${schemaName()}.billing_events` },
 	get deployments() { return `${schemaName()}.deployments` },
+	get sites() { return `${schemaName()}.sites` },
 	get sources() { return `${schemaName()}.sources` },
 	get logEvents() { return `${schemaName()}.log_events` },
 	get kv() { return `${schemaName()}.kv` }
@@ -71,6 +72,14 @@ create table if not exists ${SCHEMA}.deployments (
 	data jsonb not null default '{}'::jsonb
 );
 create index if not exists deployments_owner_created on ${SCHEMA}.deployments (owner, created_at desc);
+create table if not exists ${SCHEMA}.sites (
+	root text primary key,
+	live text not null,
+	previous text,
+	requested_at bigint not null,
+	updated_at timestamptz not null default now()
+);
+create index if not exists sites_live on ${SCHEMA}.sites (live);
 create table if not exists ${SCHEMA}.sources (
 	job_id text primary key,
 	owner text not null,

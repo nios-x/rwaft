@@ -24,8 +24,10 @@ export interface PullRequestSummary {
 export interface Deployment {
 	id: string
 	kind: BuildKind
-	/** The live site; for a pull request job, the pull request (or its repository until it opens). */
+	/** This version's live site; for a pull request job, the pull request (or its repository until it opens). */
 	url: string
+	/** The project's permanent link, once a change has given its versions links of their own. */
+	siteUrl?: string
 	createdAt: number
 	status: DeploymentStatus
 	finishedAt: number | null
@@ -60,8 +62,10 @@ export interface Project {
 	/** Newest first. */
 	deployments: Deployment[]
 	latest: Deployment
-	/** The newest deployment that went live: the one the project's link points at. */
+	/** The newest deployment that went live. */
 	live: Deployment | null
+	/** The link to share: the permanent one, or the newest live version's where there isn't one. */
+	url: string | null
 	createdAt: number
 	updatedAt: number
 	repo: RepoLink | null
@@ -133,7 +137,8 @@ export async function removeFromServer(id: string, wholeProject: boolean, header
 const fromRecentBuild = (build: RecentBuild, root: string): Deployment => ({
 	id: build.id,
 	kind: build.kind,
-	url: build.pr?.url ?? build.url,
+	url: build.pr?.url ?? build.previewUrl ?? build.url,
+	...(build.previewUrl ? { siteUrl: build.url } : {}),
 	createdAt: build.at,
 	status: build.outcome ?? "unknown",
 	finishedAt: build.settledAt ?? null,
@@ -235,13 +240,15 @@ export function groupProjects(deployments: Deployment[]): Project[] {
 				const pushed = list.find((deployment) => deployment.repoUrl)
 				return pushed?.repoUrl ? repoFromUrl(pushed.repoUrl) : null
 			})()
+		const live = list.find((deployment) => deployment.status === "ready") ?? null
 		projects.push({
 			id,
 			kind,
 			title: projectTitle(kind, first, list),
 			deployments: list,
 			latest,
-			live: list.find((deployment) => deployment.status === "ready") ?? null,
+			live,
+			url: live ? list.find((deployment) => deployment.siteUrl)?.siteUrl ?? live.url : null,
 			createdAt: list[list.length - 1]!.createdAt,
 			updatedAt: latest.createdAt,
 			repo,
@@ -260,7 +267,8 @@ export function toRecentBuild(deployment: Deployment, existing?: RecentBuild): R
 		...existing,
 		id: deployment.id,
 		kind: deployment.kind,
-		url: existing?.url ?? deployment.url,
+		url: deployment.siteUrl ?? existing?.url ?? deployment.url,
+		...(deployment.siteUrl ? { previewUrl: deployment.url } : {}),
 		at: deployment.createdAt,
 		charged: deployment.charged,
 		source: deployment.source || existing?.source,

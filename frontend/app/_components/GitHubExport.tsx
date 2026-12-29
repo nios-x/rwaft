@@ -149,7 +149,7 @@ export function GitHubExport({ build, headers }: GitHubExportProps) {
 		case "checking":
 			return null
 		case "unavailable":
-			return <p className="gh-note">The source is only kept for a while after a build, so this one can no longer be pushed to GitHub.</p>
+			return <p className="gh-note">The source is only kept for 30 days after a build, so this one can no longer be pushed to GitHub.</p>
 		case "ready":
 			return (
 				<button type="button" className="gh-btn" onClick={() => setPhase({ step: "form" })}>

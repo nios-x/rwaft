@@ -5,7 +5,7 @@ import { T, kv, q } from "./db.ts"
 /**
  * The dashboard's memory.
  *
- * Everything else the API keeps about a job expires after a day: its status,
+ * Everything else the API keeps about a job expires (most of it after a day): its status,
  * its source, its pull request. An account's deployments, and what each one
  * was, are kept for good (the newest MAX_DEPLOYMENTS_PER_ACCOUNT of them), so
  * the dashboard can list them from any device. Anonymous builds aren't
@@ -61,6 +61,8 @@ export interface NewDeployment {
 	source: string
 	charged: number
 	parent?: string
+	/** The project it joins, when the caller has already looked it up. */
+	root?: string
 	repo?: string
 	private?: boolean
 }
@@ -74,8 +76,8 @@ const STATES = new Set(["queued", "building", "ready", "failed"])
 export async function recordDeployment(accountId: string | undefined, entry: NewDeployment): Promise<void> {
 	if (!accountId || !isAccountId(accountId)) return
 	// A change joins the project its parent belongs to.
-	const parent = entry.parent ? (await q<{ root: string }>(`select root from ${T.deployments} where id = $1`, [entry.parent]))[0] : undefined
-	const root = entry.parent ? parent?.root || entry.parent : entry.id
+	const parent = entry.parent && !entry.root ? (await q<{ root: string }>(`select root from ${T.deployments} where id = $1`, [entry.parent]))[0] : undefined
+	const root = entry.root || (entry.parent ? parent?.root || entry.parent : entry.id)
 	const now = Date.now()
 	const data: Record<string, string> = {
 		kind: entry.kind,

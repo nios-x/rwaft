@@ -5,7 +5,7 @@
  *
  * Every claim must hold for the real pipeline (build-services): sites are
  * front-end only, mobile-first, public at their own link, and an edit
- * publishes a new version at a new link. Nothing here may promise a database,
+ * publishes at the same link, for 30 days after each build. Nothing here may promise a database,
  * accounts, payments or a custom domain, or quote users and results that
  * don't exist.
  *
@@ -157,7 +157,7 @@ export const USE_CASES: UseCase[] = [
 			},
 			{
 				question: "How do I change the menu later?",
-				answer: "Send the change as a follow-up in the same chat. rwaft edits the site and publishes the new version at a new link, so update the link you share. A build's code is kept for a day; after that, describe the whole site again.",
+				answer: "Send the change as a follow-up in the same chat. rwaft edits the site and the new menu goes live at the same link, so a QR code on the table keeps working. The site's code is kept for 30 days after each change; after that, describe the whole site again.",
 			},
 		],
 		share: ["Your menu,", "online tonight."],
@@ -265,7 +265,7 @@ export const USE_CASES: UseCase[] = [
 			{ title: "Agenda and speakers", body: "A timetable and a section for each speaker or act, if you list them." },
 			{ title: "Quick to update", body: "Venue changed? Send a message and rwaft publishes the new version." },
 		],
-		note: "Tickets and sign-ups happen through a link to a service you already use; rwaft sites can't store them. An updated page goes live at a new link, so share the latest one.",
+		note: "Tickets and sign-ups happen through a link to a service you already use; rwaft sites can't store them. An updated page goes live at the same link, so the invitation you sent still works.",
 		faq: [
 			{
 				question: "Can people buy tickets on the page?",
@@ -303,7 +303,7 @@ export const USE_CASES: UseCase[] = [
 			{ title: "Fast to open", body: "A small static site that loads quickly on a phone, where most bio links are tapped." },
 			{ title: "Change it any time", body: "New release or new job? Send a message and rwaft publishes the new version." },
 		],
-		note: "An edit publishes at a new link, so update the link in your bio when you change the page.",
+		note: "An edit goes live at the same link, so the one in your bio never needs changing.",
 		faq: [
 			{
 				question: "Is this like Linktree?",
@@ -622,7 +622,7 @@ export const USE_CASES: UseCase[] = [
 			},
 			{
 				question: "How do I update tour dates?",
-				answer: "Send the new dates as a follow-up. rwaft publishes the new version at a new link, so update the link in your bio. A build's code is kept for a day; after that, describe the whole site again.",
+				answer: "Send the new dates as a follow-up. rwaft updates the site at the same link, so the one in your bio keeps working. The site's code is kept for 30 days after each change; after that, describe the whole site again.",
 			},
 		],
 		share: ["Your music,", "one link away."],

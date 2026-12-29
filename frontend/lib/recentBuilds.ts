@@ -8,7 +8,10 @@ export type BuildOutcome = "ready" | "failed"
 export interface RecentBuild {
 	id: string
 	kind: BuildKind
+	/** The link to open and share. For a change, that is the site's permanent one, which every version is published to. */
 	url: string
+	/** This exact version, for the preview, once `url` can show another one. */
+	previewUrl?: string
 	at: number
 	charged: number
 	/** The prompt, or the repository URL, exactly as it was sent. */
@@ -18,7 +21,7 @@ export interface RecentBuild {
 	outcome?: BuildOutcome
 	/** Epoch ms when the outcome was first seen; drives the notification bell. */
 	settledAt?: number
-	/** Where "Push to GitHub" put the source. Kept here because the server forgets it after a day. */
+	/** Where "Push to GitHub" put the source. Kept here because the server forgets it with the source. */
 	repoUrl?: string
 	/** A pull request job's repository, as "owner/name". */
 	repo?: string
@@ -107,6 +110,13 @@ export const settleRecentBuild = (id: string, outcome: BuildOutcome) => {
 	const builds = read()
 	if (!builds.some((build) => build.id === id && build.outcome !== outcome)) return
 	write(builds.map((build) => (build.id === id ? { ...build, outcome, settledAt: Date.now() } : build)))
+}
+
+/** A project's first version shares the project's own address, so once a change is sent its preview needs its own. */
+export const setRecentBuildPreview = (id: string, previewUrl: string) => {
+	const builds = read()
+	if (!builds.some((build) => build.id === id && build.previewUrl !== previewUrl)) return
+	write(builds.map((build) => (build.id === id ? { ...build, previewUrl } : build)))
 }
 
 export const setRecentBuildRepo = (id: string, repoUrl: string) => {

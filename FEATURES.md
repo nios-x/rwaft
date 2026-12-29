@@ -17,7 +17,7 @@ rwaft turns a description in plain words into a real website with its own link. 
 ## Change it with another message
 
 - Not quite right? Send a follow-up like "make the header darker" or "add a contact page".
-- rwaft updates your site and publishes the new version at a new link.
+- rwaft updates your site at the same link, so a bio, a listing or a printed QR code keeps working. Visitors see the old version until the new one is ready.
 - It remembers what you asked for before, so you don't have to repeat yourself.
 
 ## Watch it being built
@@ -79,6 +79,6 @@ rwaft turns a description in plain words into a real website with its own link. 
 
 - **Your site is public.** Anyone with the link can see it, so don't put anything private in your description.
 - **Every site shows a small "Made with rwaft" link** in its bottom-right corner. It opens rwaft in a new tab.
-- **Changes work for 24 hours.** rwaft keeps your site's code for a day after each build. After that, describe the whole site again to rebuild it.
+- **Changes work for 30 days.** rwaft keeps your site's code for 30 days after each build, and every change starts the 30 days again. After that, describe the whole site again to rebuild it.
 - **Sites show information, they don't store it.** Forms, sign-ups or bookings on your site won't save or send what visitors type.
 - **Light or dark.** The console follows your device's theme, or you can switch it yourself.

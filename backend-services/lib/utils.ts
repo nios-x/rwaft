@@ -26,6 +26,9 @@ export const genId = (): string => {
 
 export const isDeploymentId = (value: string): boolean => /^[a-z0-9]{8}$/.test(value)
 
+/** "<id>-v1", the address of a project's first version once its own address has moved on to a newer one. */
+export const firstVersionId = (label: string): string | null => /^([a-z0-9]{8})-v1$/.exec(label)?.[1] ?? null
+
 /**
  * Client-supplied user ids key a Redis channel and a Redis list, so they are
  * constrained to an unambiguous, injection-free character set and a sane length.

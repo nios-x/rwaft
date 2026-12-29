@@ -102,6 +102,7 @@ export function annotate(message: string, kind: BuildKind, seen: Set<string>): s
 	if (/^Installing dependencies|^Reinstalling dependencies/.test(message)) return once("installing", "Installing the open-source pieces your app is built from.")
 	if (/^Building project/.test(message)) return once("building", "Turning the code into a website a browser can load.")
 	if (/^Uploading \d+ build artifacts/.test(message)) return once("publishing", "Uploading the finished site.")
+	if (/^A newer change is already live/.test(message)) return "A change you asked for later is already live, so your site's link stays on that one."
 	if (/^Refunded \d+ (?:token|credit)/.test(message)) return "Your credits were refunded."
 	if (/is live$/.test(message)) return "Your site is live."
 	if (/^Deployment \w+ failed/.test(message)) return kind === "prompt"

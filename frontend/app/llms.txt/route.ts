@@ -24,7 +24,7 @@ export async function GET() {
 		"",
 		`> ${SITE_DESCRIPTION}`,
 		"",
-		"rwaft is an AI app builder and AI website builder. You describe a website or front-end web app in plain words; rwaft's AI plans the pages, writes a React + TypeScript app on Vite with Tailwind CSS, builds it and hosts it at its own public URL. Every build step is shown live. Follow-up messages edit the app and publish a new version. A public GitHub repository using Vite or Create React App can be deployed instead of a prompt.",
+		"rwaft is an AI app builder and AI website builder. You describe a website or front-end web app in plain words; rwaft's AI plans the pages, writes a React + TypeScript app on Vite with Tailwind CSS, builds it and hosts it at its own public URL. Every build step is shown live. Follow-up messages edit the app and publish the new version at the same link, for 30 days after each build. A public GitHub repository using Vite or Create React App can be deployed instead of a prompt.",
 		"",
 		"## Pages",
 		"",

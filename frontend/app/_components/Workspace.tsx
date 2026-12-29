@@ -253,9 +253,9 @@ function Chat({ build, lines, connected, failure, billing, prompt, editing, onOp
 				{after.map((step, index) => renderStep(step, index, after))}
 				{build.state === "live" && build.kind !== "pr" && (
 					<div className="msg" data-tone="good">
-						<p className="msg-live"><LiveCheck key={build.id} /><span><strong>Your site is live.</strong> Share the link with anyone.</span></p>
+						<p className="msg-live"><LiveCheck key={build.id} />{build.parentId && build.previewUrl ? <span><strong>Your change is live.</strong> It&apos;s at the same link as before, so there&apos;s nothing to share again.</span> : <span><strong>Your site is live.</strong> Share the link with anyone.</span>}</p>
 						<a className="msg-link" href={build.url} target="_blank" rel="noreferrer">{build.url} <ExternalIcon /></a>
-						{editing && <p>Want something different? Describe a change below and rwaft updates this app. This version stays live at its own link.</p>}
+						{editing && <p>Want something different? Describe a change below and rwaft updates this app. The link stays the same.</p>}
 						{build.parentId && (
 							<button type="button" className="text-btn msg-action" onClick={() => onOpen(build.parentId!)}>Open the version before this change</button>
 						)}
@@ -373,7 +373,7 @@ function Panel({ build, lines, stages, running, failure, onRetry }: Pick<Workspa
 					<iframe
 						key={`${build.id}-${reloads}`}
 						className="frame"
-						src={build.url}
+						src={build.previewUrl ?? build.url}
 						title="Live preview"
 						sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
 					/>

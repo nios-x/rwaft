@@ -72,13 +72,13 @@ function useCopy() {
 	return { copied, copy }
 }
 
-/** Where the project's link points: the newest live version, or its pull request. */
+/** Where the project's link points: its site, or its pull request. */
 function projectLink(project: Project): { url: string; label: string } | null {
 	if (project.kind === "pr") {
 		if (project.pr) return { url: project.pr.url, label: `${project.repo?.label ?? "Pull request"}${project.pr.number ? ` #${project.pr.number}` : ""}` }
 		return project.repo ? { url: project.repo.url, label: project.repo.label } : null
 	}
-	return project.live ? { url: project.live.url, label: hostOf(project.live.url) } : null
+	return project.url ? { url: project.url, label: hostOf(project.url) } : null
 }
 
 /** "Open in rwaft": the console opens builds from this browser's list, so it goes there first. */
@@ -225,6 +225,7 @@ const matches = (text: string, query: string) => text.toLowerCase().includes(que
 function projectMatches(project: Project, query: string): boolean {
 	if (!query) return true
 	return matches(project.title, query)
+		|| (project.url ? matches(project.url, query) : false)
 		|| (project.live ? matches(project.live.url, query) : false)
 		|| (project.repo ? matches(project.repo.label, query) : false)
 		|| project.deployments.some((deployment) => matches(deployment.source, query) || deployment.id.includes(query))
@@ -413,7 +414,7 @@ export function ProjectsView({ heading, projects, loading, onOpen, onRemove }: P
 // ── Project detail ──────────────────────────────────────────────────────────
 
 /** The newest live version, drawn at desktop width and scaled into the card. */
-function LivePreview({ deployment, building }: { deployment: Deployment; building: boolean }) {
+function LivePreview({ deployment, url, building }: { deployment: Deployment; url: string; building: boolean }) {
 	const frame = useRef<HTMLDivElement>(null)
 	const [scale, setScale] = useState(0)
 	useEffect(() => {
@@ -425,12 +426,12 @@ function LivePreview({ deployment, building }: { deployment: Deployment; buildin
 	}, [])
 
 	return (
-		<a className="dash-shot" href={deployment.url} target="_blank" rel="noreferrer" aria-label={`Open ${hostOf(deployment.url)}`}>
+		<a className="dash-shot" href={url} target="_blank" rel="noreferrer" aria-label={`Open ${hostOf(url)}`}>
 			<div className="dash-shot-frame" ref={frame}>
 				{scale > 0 && (
 					<iframe
 						src={deployment.url}
-						title={`Preview of ${hostOf(deployment.url)}`}
+						title={`Preview of ${hostOf(url)}`}
 						loading="lazy"
 						tabIndex={-1}
 						sandbox="allow-scripts allow-same-origin"
@@ -470,7 +471,7 @@ function PreviewPanel({ project }: { project: Project }) {
 			</div>
 		)
 	}
-	if (live) return <LivePreview deployment={live} building={latest !== live && inFlight(latest)} />
+	if (live) return <LivePreview deployment={live} url={project.url ?? live.url} building={latest !== live && inFlight(latest)} />
 	if (inFlight(latest)) {
 		return (
 			<div className="dash-shot dash-shot--state">
