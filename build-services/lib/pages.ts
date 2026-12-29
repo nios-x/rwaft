@@ -10,6 +10,7 @@ import { describeLint, lintProject, lintSource, type LintFinding } from "./desig
 import { loadSkill } from "./skills.ts"
 import { KIT_REFERENCE } from "./foundation.ts"
 import type { AppPlan, PagePlan } from "./plan.ts"
+import { timeForPolish } from "./polish.ts"
 import { autofixUx, describeFindings, findUxProblems, type UxFinding } from "./uxcheck.ts"
 
 /**
@@ -436,6 +437,10 @@ const DESIGN_FIX_TURNS = Math.max(0, Number(process.env.DESIGN_FIX_TURNS ?? 2))
 export async function fixDesignLint(projectDir: string, plan: AppPlan | undefined, prompt: string, system: string, files: string[], sharedBrief?: string): Promise<number> {
 	let report = await lintProject(projectDir, files)
 	for (let turn = 1; turn <= DESIGN_FIX_TURNS && report.errors > 0; turn++) {
+		if (!timeForPolish()) {
+			jobLog("Skipping the design fixes: this build has already taken a while, and the site works without them", "warn")
+			break
+		}
 		const byFile = new Map<string, LintFinding[]>()
 		for (const finding of report.findings) byFile.set(finding.file, [...(byFile.get(finding.file) ?? []), finding])
 		const failing = [...byFile].filter(([, findings]) => findings.some((finding) => finding.level === "error"))
@@ -500,7 +505,9 @@ async function reviewUx(projectDir: string, plan: AppPlan, prompt: string, syste
 		return
 	}
 	const total = flagged.reduce((sum, item) => sum + item.findings.length, 0)
-	if (UX_FIX_PASSES === 0) {
+	const late = !timeForPolish()
+	if (late) jobLog("Skipping the usability fixes: this build has already taken a while, and the site works without them", "warn")
+	if (UX_FIX_PASSES === 0 || late) {
 		for (const item of flagged) jobLog(`  ${item.file}: ${item.findings.map((finding) => finding.rule).join(", ")}`, "warn")
 		return
 	}

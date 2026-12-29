@@ -47,6 +47,7 @@ import { withBuildSlot, buildSlotStats } from "./lib/jobslot.ts"
 import { publishVersion } from "./lib/sites.ts"
 import { restoreSourceSnapshot, saveSourceSnapshot } from "./lib/source.ts"
 import { resolvePhotos } from "./lib/photos.ts"
+import { startPolishClock } from "./lib/polish.ts"
 import { editApp } from "./lib/edit.ts"
 import { stripBannedFonts } from "./lib/fonts.ts"
 import { isMinimalSite, writeMinimalTheme } from "./lib/minimal.ts"
@@ -1124,6 +1125,7 @@ const describeRequests = (history: string[]) =>
 
 const promptWorker = () => pump("prompt", "prompt", PROMPT_QUEUE, PROMPT_PROCESSING, async (payload, redis) => {
 	if (!payload.prompt) throw new Error("Prompt job carried no prompt text")
+	startPolishClock()
 	const projectDir = path.join(root, payload.id)
 
 	const { plan, history } = payload.baseId

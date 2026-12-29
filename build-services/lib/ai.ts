@@ -215,6 +215,13 @@ const OVERLOAD_SWITCH = 3
 const overloadedUntil = new Map<string, number>()
 const OVERLOAD_COOLDOWN_MS = 60_000
 
+/**
+ * No answer within the whole timeout costs minutes, and the next key on the
+ * same model usually stalls too. One is enough: every call puts the model last
+ * for a while, instead of each finding out for itself.
+ */
+const STALL_COOLDOWN_MS = 5 * 60_000
+
 const isCooling = (until: Map<string, number>, id: string, now: number) => (until.get(id) ?? 0) > now
 
 /** A 400 that is about the key or its project (billing, region), not the request. */
@@ -336,9 +343,13 @@ async function callWithRetry(
 							// A per-minute one will. Google usually says when; otherwise assume a minute.
 							cooldownUntil.set(entryId, Date.now() + (retryAfterMs(error, errorResponse) ?? MINUTE_COOLDOWN_MS))
 						}
+					} else if (timedOut) {
+						stalls++
+						overloadedUntil.set(model, Date.now() + STALL_COOLDOWN_MS)
+						break
 					} else if (status === undefined) {
-						// A stall or a dropped connection says nothing about the key. Twice on
-						// one model means it is slow right now, not unlucky: try the next one.
+						// A dropped connection says nothing about the key. Twice on one model
+						// means it is struggling right now, not unlucky: try the next one.
 						if (++stalls >= 2) break
 					} else if (isRetryable(error)) {
 						if (++overloads >= OVERLOAD_SWITCH) {
@@ -364,6 +375,8 @@ async function callWithRetry(
 			}
 			serverLog(overloads >= OVERLOAD_SWITCH
 				? `  [ai] ${model} is overloaded, trying the next model...`
+				: stalls > 0
+				? `  [ai] ${model} is not answering, trying the next model...`
 				: `  [ai] ${model} unavailable on every key, trying the next model...`, "warn")
 		}
 
