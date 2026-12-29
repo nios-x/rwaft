@@ -13,7 +13,14 @@ import { AsyncLocalStorage } from "node:async_hooks"
  */
 const POLISH_WINDOW_MS = Number(process.env.POLISH_WINDOW_MS || 5 * 60_000)
 
-const clock = new AsyncLocalStorage<{ startedAt: number }>()
+/**
+ * The longest one round of extras may take, retries and other models included.
+ * Starting early is not enough: a round begun 40 seconds into a job once spent
+ * seven minutes waiting on models that didn't answer.
+ */
+const polishLimitMs = () => Number(process.env.POLISH_LIMIT_MS || 60_000)
+
+const clock = new AsyncLocalStorage<{ startedAt: number; over?: boolean }>()
 
 /** Starts the clock for the job this runs in. */
 export const startPolishClock = (now = Date.now()) => clock.enterWith({ startedAt: now })
@@ -21,5 +28,20 @@ export const startPolishClock = (now = Date.now()) => clock.enterWith({ startedA
 /** Whether an optional AI pass may still begin. Always, outside a job. */
 export function timeForPolish(now = Date.now()): boolean {
 	const job = clock.getStore()
-	return !job || now - job.startedAt < POLISH_WINDOW_MS
+	return !job || (!job.over && now - job.startedAt < POLISH_WINDOW_MS)
+}
+
+/**
+ * Runs one round of extras. `work` gets a signal that aborts at the limit and
+ * must keep whatever it finished by then. Returns whether the round fitted; one
+ * that didn't is the job's last, since the AI is slow right now.
+ */
+export async function polishRound(work: (signal: AbortSignal) => Promise<unknown>): Promise<boolean> {
+	const signal = AbortSignal.timeout(polishLimitMs())
+	let cut = false
+	signal.addEventListener("abort", () => { cut = true }, { once: true })
+	await work(signal)
+	const job = clock.getStore()
+	if (cut && job) job.over = true
+	return !cut
 }

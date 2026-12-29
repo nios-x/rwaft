@@ -10,7 +10,7 @@ import { describeLint, lintProject, lintSource, type LintFinding } from "./desig
 import { loadSkill } from "./skills.ts"
 import { KIT_REFERENCE } from "./foundation.ts"
 import type { AppPlan, PagePlan } from "./plan.ts"
-import { timeForPolish } from "./polish.ts"
+import { polishRound, timeForPolish } from "./polish.ts"
 import { autofixUx, describeFindings, findUxProblems, type UxFinding } from "./uxcheck.ts"
 
 /**
@@ -203,10 +203,11 @@ async function writeFiles(projectDir: string, files: ParsedFile[]) {
 }
 
 /** Sends one broken file back with its exact problem; returns the fixed file or null. */
-export async function repairFile(system: string, brief: string, file: string, content: string, problem: string): Promise<string | null> {
+export async function repairFile(system: string, brief: string, file: string, content: string, problem: string, signal?: AbortSignal): Promise<string | null> {
 	const answer = await complete({
 		system,
 		label: `fix ${file}`,
+		signal,
 		user: `${brief}\n\nThe file ${file} has a problem:\n${problem}\n\nHere is the current file:\n<file path="${file}">\n${content}\n</file>\n\nReturn the complete corrected file in one <file path="${file}"> block. Change only what the problem needs; keep everything else as it is.`,
 	})
 	const fixed = parseFiles(answer).find((candidate) => candidate.path === file) ?? parseFiles(answer)[0]
@@ -445,18 +446,22 @@ export async function fixDesignLint(projectDir: string, plan: AppPlan | undefine
 		for (const finding of report.findings) byFile.set(finding.file, [...(byFile.get(finding.file) ?? []), finding])
 		const failing = [...byFile].filter(([, findings]) => findings.some((finding) => finding.level === "error"))
 		jobLog(`Design lint: ${report.errors} error${report.errors === 1 ? "" : "s"} in ${failing.length} file${failing.length === 1 ? "" : "s"}. Asking the AI to fix them (${turn}/${DESIGN_FIX_TURNS})`, "warn")
-		await pool(failing, PAGE_CONCURRENCY, async ([file, findings]) => {
+		const fitted = await polishRound((signal) => pool(failing, PAGE_CONCURRENCY, async ([file, findings]) => {
 			const page = pageOwning(plan, file)
 			const brief = sharedBrief ?? (plan && page ? await briefOf(plan, page, prompt) : `The user asked for: ${prompt}`)
 			const content = await fs.readFile(path.join(projectDir, file), "utf-8")
 			const fixed = await repairFile(system, brief, file, content,
-				`It breaks the design system's rules. Fix each one and keep everything else as it is:\n${describeLint(findings)}`).catch(() => null)
+				`It breaks the design system's rules. Fix each one and keep everything else as it is:\n${describeLint(findings)}`, signal).catch(() => null)
 			if (!fixed || syntaxProblem(file, fixed)) return
 			if (page && contractProblems(page, { path: file, content: fixed, truncated: false }).length > 0) return
 			const errorsIn = (list: LintFinding[]) => list.filter((finding) => finding.level === "error").length
 			if (errorsIn(lintSource(file, fixed)) < errorsIn(findings)) await fs.writeFile(path.join(projectDir, file), fixed, "utf-8")
-		})
+		}))
 		report = await lintProject(projectDir, files)
+		if (!fitted) {
+			jobLog("The design fixes are taking too long, so the build goes on with what is done. The site works without the rest", "warn")
+			break
+		}
 	}
 	if (report.errors > 0) {
 		const left = report.findings.filter((finding) => finding.level === "error")
@@ -513,13 +518,13 @@ async function reviewUx(projectDir: string, plan: AppPlan, prompt: string, syste
 	}
 	jobLog(`Usability check found ${total} problem${total === 1 ? "" : "s"} in ${flagged.length} file${flagged.length === 1 ? "" : "s"}. Asking the AI to fix them`, "warn")
 
-	await pool(flagged, PAGE_CONCURRENCY, async (item) => {
+	const fitted = await polishRound((signal) => pool(flagged, PAGE_CONCURRENCY, async (item) => {
 		const page = pageOwning(plan, item.file)
 		const brief = page ? await briefOf(plan, page, prompt) : `The user asked for: ${prompt}`
 		let { content, findings } = item
 		for (let attempt = 1; attempt <= UX_FIX_PASSES && findings.length > 0; attempt++) {
 			const answer = await repairFile(system, brief, item.file, content,
-				`It breaks these UI and UX rules. Fix each one and keep everything else as it is:\n${describeFindings(findings)}`).catch(() => null)
+				`It breaks these UI and UX rules. Fix each one and keep everything else as it is:\n${describeFindings(findings)}`, signal).catch(() => null)
 			if (!answer) break
 			const candidate = autofixUx(item.file, answer, context).content
 			if (page && contractProblems(page, { path: item.file, content: candidate, truncated: false }).length > 0) break
@@ -532,7 +537,8 @@ async function reviewUx(projectDir: string, plan: AppPlan, prompt: string, syste
 		}
 		if (findings.length === 0) jobLog(`  ✓ ${item.file}: fixed`, "success")
 		else jobLog(`  ${item.file}: left as is (${findings.map((finding) => finding.rule).join(", ")})`, "warn")
-	})
+	}))
+	if (!fitted) jobLog("The usability fixes are taking too long, so the build goes on with what is done. The site works without the rest", "warn")
 }
 
 /**
